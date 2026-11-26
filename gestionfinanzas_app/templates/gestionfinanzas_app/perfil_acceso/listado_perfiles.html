@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Perfiles de Acceso | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Perfiles de Acceso</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Perfiles de Acceso</h2>
+        <p class="fc-page-subtitle">Roles de seguridad y niveles de permiso definidos en la plataforma</p>
+    </div>
+    <a href="{% url 'crear_perfil' %}" class="btn btn-primary px-4">+ Nuevo Perfil</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-perfiles" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Nivel de Permiso</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td><span class="badge badge-soft-secondary">{{ item.codigo }}</span></td>
+                    <td class="fw-semibold">{{ item.nombre }}</td>
+                    <td><span class="badge badge-soft-info">{{ item.get_nivel_permiso_display }}</span></td>
+                    <td>
+                        {% if item.habilitado %}
+                            <span class="badge badge-soft-success">Habilitado</span>
+                        {% else %}
+                            <span class="badge badge-soft-danger">Deshabilitado</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_perfil' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_perfil' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_perfil' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_perfil' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay perfiles de acceso registrados</h5>
+        <p class="text-muted">Registra el primer perfil para asignarlo a los usuarios de la plataforma.</p>
+        <a href="{% url 'crear_perfil' %}" class="btn btn-primary">+ Crear Perfil de Acceso</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

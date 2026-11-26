@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Transacciones | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Transacciones</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Transacciones Financieras</h2>
+        <p class="fc-page-subtitle">Registro histórico de ingresos, gastos, transferencias y eventos excepcionales</p>
+    </div>
+    <a href="{% url 'crear_transaccion' %}" class="btn btn-primary px-4">+ Nueva Transacción</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-transacciones" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Cuenta</th>
+                    <th>Categoría</th>
+                    <th>Tipo</th>
+                    <th class="text-end">Monto</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td class="text-nowrap">{{ item.fecha|date:"d/m/Y" }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ item.cuenta.nombre }}</div>
+                        <small class="text-muted">{{ item.cuenta.usuario.nombre }}</small>
+                    </td>
+                    <td>{{ item.categoria.nombre }}</td>
+                    <td>
+                        {% if item.tipo_movimiento == 'INGRESO' %}
+                            <span class="badge badge-soft-success">{{ item.get_tipo_movimiento_display }}</span>
+                        {% elif item.tipo_movimiento == 'GASTO' %}
+                            <span class="badge badge-soft-danger">{{ item.get_tipo_movimiento_display }}</span>
+                        {% else %}
+                            <span class="badge badge-soft-info">{{ item.get_tipo_movimiento_display }}</span>
+                        {% endif %}
+                        {% if item.es_excepcional %}
+                            <span class="badge badge-soft-warning d-block mt-1">Excepcional</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fc-money">${{ item.monto|intcomma }}</td>
+                    <td>
+                        {% if item.estado == 'COMPLETADA' %}
+                            <span class="badge badge-soft-success">{{ item.get_estado_display }}</span>
+                        {% elif item.estado == 'PENDIENTE' %}
+                            <span class="badge badge-soft-warning">{{ item.get_estado_display }}</span>
+                        {% elif item.estado == 'OBSERVADA' %}
+                            <span class="badge badge-soft-info">{{ item.get_estado_display }}</span>
+                        {% else %}
+                            <span class="badge badge-soft-danger">{{ item.get_estado_display }}</span>
+                        {% endif %}
+                        {% if not item.habilitado %}
+                            <span class="badge badge-soft-danger d-block mt-1">Deshabilitada</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_transaccion' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_transaccion' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_transaccion' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_transaccion' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay transacciones registradas</h5>
+        <p class="text-muted">Registra movimientos financieros asociados a tus cuentas y categorías.</p>
+        <a href="{% url 'crear_transaccion' %}" class="btn btn-primary">+ Registrar Transacción</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

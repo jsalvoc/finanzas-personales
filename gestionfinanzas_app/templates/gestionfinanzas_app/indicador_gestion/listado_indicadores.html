@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Indicadores de Gestión | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Indicadores de Gestión</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Indicadores de Gestión</h2>
+        <p class="fc-page-subtitle">Análisis de ingresos, gastos, uso presupuestario y tendencias financieras por período</p>
+    </div>
+    <a href="{% url 'crear_indicador' %}" class="btn btn-primary px-4">+ Nuevo Indicador</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-indicadores" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Período</th>
+                    <th>Usuario</th>
+                    <th class="text-end">Ingresos</th>
+                    <th class="text-end">Gastos</th>
+                    <th class="text-center">Uso Presup.</th>
+                    <th>Tendencia</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td><span class="badge badge-soft-secondary">{{ item.periodo }}</span></td>
+                    <td class="fw-semibold">{{ item.usuario.nombre }}</td>
+                    <td class="text-end fc-money text-success">${{ item.total_ingresos|intcomma }}</td>
+                    <td class="text-end fc-money text-danger">${{ item.total_gastos|intcomma }}</td>
+                    <td class="text-center fw-bold">{{ item.porcentaje_uso_presupuesto }}%</td>
+                    <td>
+                        {% if item.tendencia == 'POSITIVA' %}
+                            <span class="badge badge-soft-success">{{ item.get_tendencia_display }}</span>
+                        {% elif item.tendencia == 'ESTABLE' %}
+                            <span class="badge badge-soft-info">{{ item.get_tendencia_display }}</span>
+                        {% elif item.tendencia == 'ALERTA' %}
+                            <span class="badge badge-soft-warning">{{ item.get_tendencia_display }}</span>
+                        {% else %}
+                            <span class="badge badge-soft-danger">{{ item.get_tendencia_display }}</span>
+                        {% endif %}
+                        {% if not item.habilitado %}
+                            <span class="badge badge-soft-danger d-block mt-1">Deshabilitado</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_indicador' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_indicador' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_indicador' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_indicador' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay indicadores de gestión registrados</h5>
+        <p class="text-muted">Crea indicadores periódicos para monitorear el comportamiento financiero de cada usuario.</p>
+        <a href="{% url 'crear_indicador' %}" class="btn btn-primary">+ Crear Indicador de Gestión</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

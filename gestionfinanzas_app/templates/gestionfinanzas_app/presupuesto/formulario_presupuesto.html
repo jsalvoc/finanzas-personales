@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo_formulario }} | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_presupuestos' %}">Presupuestos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ titulo_formulario }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header">
+        <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">{{ titulo_formulario }}</h4>
+        <small class="text-muted">Configura el límite presupuestario, categoría, fechas de vigencia y estado</small>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="{{ form.nombre.id_for_label }}" class="fc-form-label">Nombre del Presupuesto *</label>
+                    {{ form.nombre }}
+                    {% for error in form.nombre.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.estado.id_for_label }}" class="fc-form-label">Estado *</label>
+                    {{ form.estado }}
+                    {% for error in form.estado.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.usuario.id_for_label }}" class="fc-form-label">Usuario *</label>
+                    {{ form.usuario }}
+                    {% for error in form.usuario.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.categoria.id_for_label }}" class="fc-form-label">Categoría *</label>
+                    {{ form.categoria }}
+                    {% for error in form.categoria.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.monto_limite.id_for_label }}" class="fc-form-label">Monto Límite (CLP) *</label>
+                    {{ form.monto_limite }}
+                    {% for error in form.monto_limite.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.monto_ejecutado.id_for_label }}" class="fc-form-label">Monto Ejecutado (CLP) *</label>
+                    {{ form.monto_ejecutado }}
+                    {% for error in form.monto_ejecutado.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.fecha_inicio.id_for_label }}" class="fc-form-label">Fecha Inicio *</label>
+                    {{ form.fecha_inicio }}
+                    {% for error in form.fecha_inicio.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.fecha_fin.id_for_label }}" class="fc-form-label">Fecha Fin *</label>
+                    {{ form.fecha_fin }}
+                    {% for error in form.fecha_fin.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        {{ form.habilitado }}
+                        <label for="{{ form.habilitado.id_for_label }}" class="form-check-label fw-semibold ms-1">
+                            Presupuesto habilitado
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                <a href="{% url 'listado_presupuestos' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-4">{{ texto_boton }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

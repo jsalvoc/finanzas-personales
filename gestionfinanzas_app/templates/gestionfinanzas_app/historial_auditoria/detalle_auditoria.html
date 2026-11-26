@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle Auditoría | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_auditorias' %}">Historial de Auditoría</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Auditoría #{{ object.id }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">Registro de Auditoría #{{ object.id }}</h4>
+            <small class="text-muted">{{ object.fecha_cambio|date:"d/m/Y H:i" }}</small>
+        </div>
+        {% if object.habilitado %}
+            <span class="badge badge-soft-success px-3 py-2">Habilitado</span>
+        {% else %}
+            <span class="badge badge-soft-danger px-3 py-2">Deshabilitado</span>
+        {% endif %}
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Transacción Asociada</div>
+                    <div class="fc-detail-value">{{ object.transaccion }}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Usuario Responsable</div>
+                    <div class="fc-detail-value">{{ object.usuario_responsable }}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Estado Anterior</div>
+                    <div class="fc-detail-value">{{ object.get_estado_anterior_display|default:"Sin estado previo" }}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Estado Nuevo</div>
+                    <div class="fc-detail-value">{{ object.get_estado_nuevo_display }}</div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Motivo del Cambio</div>
+                    <div class="fc-detail-value fw-normal">{{ object.motivo|default:"Sin motivo registrado." }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between gap-2 border-top pt-3">
+            <a href="{% url 'listado_auditorias' %}" class="btn btn-outline-secondary">Volver al listado</a>
+            <div class="d-flex gap-2">
+                <a href="{% url 'modificar_auditoria' object.id %}" class="btn btn-primary">Editar</a>
+                <a href="{% url 'deshabilitar_auditoria' object.id %}" class="btn btn-warning">Cambiar Estado</a>
+                <a href="{% url 'eliminar_auditoria' object.id %}" class="btn btn-danger">Eliminar</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

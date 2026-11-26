@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo_formulario }} | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_indicadores' %}">Indicadores de Gestión</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ titulo_formulario }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header">
+        <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">{{ titulo_formulario }}</h4>
+        <small class="text-muted">Ingresa las métricas consolidadas del período y la tendencia observada</small>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="{{ form.usuario.id_for_label }}" class="fc-form-label">Usuario *</label>
+                    {{ form.usuario }}
+                    {% for error in form.usuario.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.periodo.id_for_label }}" class="fc-form-label">Período (AAAA-MM) *</label>
+                    {{ form.periodo }}
+                    {% for error in form.periodo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.total_ingresos.id_for_label }}" class="fc-form-label">Total Ingresos (CLP) *</label>
+                    {{ form.total_ingresos }}
+                    {% for error in form.total_ingresos.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.total_gastos.id_for_label }}" class="fc-form-label">Total Gastos (CLP) *</label>
+                    {{ form.total_gastos }}
+                    {% for error in form.total_gastos.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.porcentaje_uso_presupuesto.id_for_label }}" class="fc-form-label">Uso de Presupuesto (%) *</label>
+                    {{ form.porcentaje_uso_presupuesto }}
+                    {% for error in form.porcentaje_uso_presupuesto.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.tendencia.id_for_label }}" class="fc-form-label">Tendencia de Comportamiento *</label>
+                    {{ form.tendencia }}
+                    {% for error in form.tendencia.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        {{ form.habilitado }}
+                        <label for="{{ form.habilitado.id_for_label }}" class="form-check-label fw-semibold ms-1">
+                            Indicador habilitado
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                <a href="{% url 'listado_indicadores' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-4">{{ texto_boton }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

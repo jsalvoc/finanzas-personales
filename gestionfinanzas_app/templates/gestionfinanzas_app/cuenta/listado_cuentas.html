@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Cuentas Financieras | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Cuentas Financieras</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Cuentas Financieras</h2>
+        <p class="fc-page-subtitle">Cuentas bancarias y billeteras de los usuarios con seguimiento de saldos</p>
+    </div>
+    <a href="{% url 'crear_cuenta' %}" class="btn btn-primary px-4">+ Nueva Cuenta</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-cuentas" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Cuenta</th>
+                    <th>Usuario</th>
+                    <th>Tipo</th>
+                    <th class="text-end">Saldo Inicial</th>
+                    <th class="text-end">Saldo Actual</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ item.nombre }}</div>
+                        <small class="text-muted">{{ item.institucion|default:"Sin institución" }}</small>
+                    </td>
+                    <td>{{ item.usuario.nombre }}</td>
+                    <td><span class="badge badge-soft-secondary">{{ item.tipo_cuenta.nombre }}</span></td>
+                    <td class="text-end fc-money text-muted">${{ item.saldo_inicial|intcomma }}</td>
+                    <td class="text-end fc-money {% if item.saldo_actual >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        ${{ item.saldo_actual|intcomma }}
+                    </td>
+                    <td>
+                        {% if item.habilitado %}
+                            <span class="badge badge-soft-success">Habilitada</span>
+                        {% else %}
+                            <span class="badge badge-soft-danger">Deshabilitada</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_cuenta' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_cuenta' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_cuenta' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_cuenta' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay cuentas financieras registradas</h5>
+        <p class="text-muted">Crea una cuenta asociada a un usuario para comenzar a registrar transacciones.</p>
+        <a href="{% url 'crear_cuenta' %}" class="btn btn-primary">+ Crear Cuenta Financiera</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

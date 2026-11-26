@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo_formulario }} | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_auditorias' %}">Historial de Auditoría</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ titulo_formulario }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header">
+        <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">{{ titulo_formulario }}</h4>
+        <small class="text-muted">Registra el responsable, transición de estado y motivo del evento auditado</small>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="{{ form.transaccion.id_for_label }}" class="fc-form-label">Transacción *</label>
+                    {{ form.transaccion }}
+                    {% for error in form.transaccion.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.usuario_responsable.id_for_label }}" class="fc-form-label">Usuario Responsable *</label>
+                    {{ form.usuario_responsable }}
+                    {% for error in form.usuario_responsable.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.estado_anterior.id_for_label }}" class="fc-form-label">Estado Anterior</label>
+                    {{ form.estado_anterior }}
+                    {% for error in form.estado_anterior.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.estado_nuevo.id_for_label }}" class="fc-form-label">Estado Nuevo *</label>
+                    {{ form.estado_nuevo }}
+                    {% for error in form.estado_nuevo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <label for="{{ form.motivo.id_for_label }}" class="fc-form-label">Motivo del Cambio</label>
+                    {{ form.motivo }}
+                    {% for error in form.motivo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        {{ form.habilitado }}
+                        <label for="{{ form.habilitado.id_for_label }}" class="form-check-label fw-semibold ms-1">
+                            Registro habilitado
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                <a href="{% url 'listado_auditorias' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-4">{{ texto_boton }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

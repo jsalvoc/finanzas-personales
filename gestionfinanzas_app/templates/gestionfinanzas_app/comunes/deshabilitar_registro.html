@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Cambiar Estado - {{ entidad_nombre }} | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url url_volver %}">{{ entidad_nombre }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Cambiar Estado</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">Habilitar / Deshabilitar {{ entidad_nombre }}</h4>
+            <small class="text-muted">Control lógico de disponibilidad sin eliminar el historial de base de datos</small>
+        </div>
+        {% if object.habilitado %}
+            <span class="badge badge-soft-success px-3 py-2">Actualmente Habilitado</span>
+        {% else %}
+            <span class="badge badge-soft-danger px-3 py-2">Actualmente Deshabilitado</span>
+        {% endif %}
+    </div>
+
+    <div class="card-body p-4">
+        <div class="alert alert-light border mb-4">
+            <div class="small text-muted text-uppercase fw-bold mb-1">Registro seleccionado</div>
+            <div class="fs-5 fw-bold" style="color: var(--fc-navy);">{{ object }}</div>
+        </div>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="form-check form-switch mb-4 p-3 bg-light rounded-3 border">
+                <div class="ms-4">
+                    {{ form.habilitado }}
+                    <label class="form-check-label fw-semibold ms-2" for="{{ form.habilitado.id_for_label }}">
+                        Mantener registro habilitado en el sistema
+                    </label>
+                    <div class="form-text">
+                        Desmarca esta casilla para deshabilitar el registro o márcala para volver a habilitarlo.
+                    </div>
+                </div>
+            </div>
+
+            {% if form.errors %}
+            <div class="alert alert-danger">{{ form.errors }}</div>
+            {% endif %}
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                <a href="{% url url_volver %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                <button type="submit" class="btn btn-warning px-4 fw-semibold">Actualizar Estado</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

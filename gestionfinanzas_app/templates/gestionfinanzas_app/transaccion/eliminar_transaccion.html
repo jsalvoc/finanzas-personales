@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Eliminar Transacción | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_transacciones' %}">Transacciones</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Eliminar</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card border-danger">
+    <div class="fc-card-header bg-danger bg-opacity-10">
+        <h4 class="mb-0 fw-bold text-danger">Confirmar Eliminación de Transacción</h4>
+    </div>
+    <div class="card-body p-4">
+        <p class="mb-3">¿Estás seguro de que deseas eliminar permanentemente esta transacción?</p>
+        <div class="alert alert-light border mb-4">
+            <div class="fw-bold fs-5" style="color: var(--fc-navy);">
+                Transacción #{{ object.id }} &mdash; ${{ object.monto|intcomma }}
+            </div>
+            <div class="small text-muted">
+                Cuenta: {{ object.cuenta.nombre }} &middot; Categoría: {{ object.categoria.nombre }} &middot; {{ object.fecha|date:"d/m/Y" }}
+            </div>
+        </div>
+        <p class="small text-danger mb-4">
+            Esta acción es irreversible y eliminará el historial de auditoría asociado a esta transacción.
+        </p>
+        <form method="post" class="d-flex justify-content-end gap-2">
+            {% csrf_token %}
+            <a href="{% url 'listado_transacciones' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+            <button type="submit" class="btn btn-danger px-4">Sí, eliminar definitivamente</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

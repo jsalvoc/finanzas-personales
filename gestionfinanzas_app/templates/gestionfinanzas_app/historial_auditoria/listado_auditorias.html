@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial de Auditoría | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Historial de Auditoría</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Historial de Auditoría</h2>
+        <p class="fc-page-subtitle">Trazabilidad completa de cambios de estado registrados sobre las transacciones</p>
+    </div>
+    <a href="{% url 'crear_auditoria' %}" class="btn btn-primary px-4">+ Nuevo Registro de Auditoría</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-auditorias" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Transacción</th>
+                    <th>Responsable</th>
+                    <th>Cambio de Estado</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td class="text-nowrap">{{ item.fecha_cambio|date:"d/m/Y H:i" }}</td>
+                    <td class="fw-semibold">TX #{{ item.transaccion.id }}</td>
+                    <td>{{ item.usuario_responsable.nombre }}</td>
+                    <td>
+                        <span class="badge badge-soft-secondary">{{ item.get_estado_anterior_display|default:"Inicial" }}</span>
+                        <span class="mx-1 text-muted">&rarr;</span>
+                        <span class="badge badge-soft-info">{{ item.get_estado_nuevo_display }}</span>
+                    </td>
+                    <td>
+                        {% if item.habilitado %}
+                            <span class="badge badge-soft-success">Habilitado</span>
+                        {% else %}
+                            <span class="badge badge-soft-danger">Deshabilitado</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_auditoria' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_auditoria' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_auditoria' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_auditoria' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay registros de auditoría</h5>
+        <p class="text-muted">Documenta cambios de estado sobre transacciones para mantener trazabilidad histórica.</p>
+        <a href="{% url 'crear_auditoria' %}" class="btn btn-primary">+ Registrar Auditoría</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

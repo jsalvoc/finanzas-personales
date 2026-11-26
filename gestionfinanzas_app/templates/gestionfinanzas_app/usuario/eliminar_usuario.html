@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Usuario | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_usuarios' %}">Usuarios</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Eliminar</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card border-danger">
+    <div class="fc-card-header bg-danger bg-opacity-10">
+        <h4 class="mb-0 fw-bold text-danger">Confirmar Eliminación de Usuario</h4>
+    </div>
+    <div class="card-body p-4">
+        <p class="mb-3">¿Estás seguro de que deseas eliminar permanentemente al siguiente usuario?</p>
+        <div class="alert alert-light border mb-4">
+            <div class="fw-bold fs-5" style="color: var(--fc-navy);">{{ object.nombre }}</div>
+            <div class="small text-muted">RUT: {{ object.rut }} &middot; Correo: {{ object.correo }}</div>
+        </div>
+        <p class="small text-danger mb-4">
+            Esta acción es irreversible y eliminará cuentas, presupuestos e indicadores asociados a este usuario.
+        </p>
+        <form method="post" class="d-flex justify-content-end gap-2">
+            {% csrf_token %}
+            <a href="{% url 'listado_usuarios' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+            <button type="submit" class="btn btn-danger px-4">Sí, eliminar definitivamente</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

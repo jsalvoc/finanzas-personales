@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Presupuestos | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Presupuestos</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Presupuestos</h2>
+        <p class="fc-page-subtitle">Control de límites presupuestarios por usuario, categoría y vigencia</p>
+    </div>
+    <a href="{% url 'crear_presupuesto' %}" class="btn btn-primary px-4">+ Nuevo Presupuesto</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-presupuestos" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Presupuesto</th>
+                    <th>Usuario / Categoría</th>
+                    <th class="text-end">Límite</th>
+                    <th>Ejecución</th>
+                    <th>Vigencia</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td class="fw-semibold">{{ item.nombre }}</td>
+                    <td>
+                        <div>{{ item.usuario.nombre }}</div>
+                        <small class="text-muted">{{ item.categoria.nombre }}</small>
+                    </td>
+                    <td class="text-end fc-money">${{ item.monto_limite|intcomma }}</td>
+                    <td style="min-width: 145px;">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fc-money">${{ item.monto_ejecutado|intcomma }}</span>
+                            <span class="fw-bold">{{ item.porcentaje_ejecucion }}%</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar {% if item.porcentaje_ejecucion >= 100 %}bg-danger{% elif item.porcentaje_ejecucion >= 80 %}bg-warning{% else %}bg-success{% endif %}"
+                                 role="progressbar" style="width: {% if item.porcentaje_ejecucion > 100 %}100{% else %}{{ item.porcentaje_ejecucion|stringformat:'f' }}{% endif %}%;"></div>
+                        </div>
+                    </td>
+                    <td class="small text-nowrap">
+                        {{ item.fecha_inicio|date:"d/m/Y" }} &ndash; {{ item.fecha_fin|date:"d/m/Y" }}
+                    </td>
+                    <td>
+                        {% if item.estado == 'ACTIVO' %}
+                            <span class="badge badge-soft-success">{{ item.get_estado_display }}</span>
+                        {% elif item.estado == 'EXCEDIDO' %}
+                            <span class="badge badge-soft-danger">{{ item.get_estado_display }}</span>
+                        {% elif item.estado == 'PAUSADO' %}
+                            <span class="badge badge-soft-warning">{{ item.get_estado_display }}</span>
+                        {% else %}
+                            <span class="badge badge-soft-secondary">{{ item.get_estado_display }}</span>
+                        {% endif %}
+                        {% if not item.habilitado %}
+                            <span class="badge badge-soft-danger d-block mt-1">Deshabilitado</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_presupuesto' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_presupuesto' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_presupuesto' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_presupuesto' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay presupuestos registrados</h5>
+        <p class="text-muted">Define límites de gasto por categoría y período para controlar tus finanzas.</p>
+        <a href="{% url 'crear_presupuesto' %}" class="btn btn-primary">+ Crear Presupuesto</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

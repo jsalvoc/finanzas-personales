@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo_formulario }} | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_usuarios' %}">Usuarios</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ titulo_formulario }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header">
+        <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">{{ titulo_formulario }}</h4>
+        <small class="text-muted">Ingresa los datos de identificación, contacto y perfil de acceso del usuario</small>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="{{ form.nombre.id_for_label }}" class="fc-form-label">Nombre Completo *</label>
+                    {{ form.nombre }}
+                    {% for error in form.nombre.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.rut.id_for_label }}" class="fc-form-label">RUT *</label>
+                    {{ form.rut }}
+                    {% for error in form.rut.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.correo.id_for_label }}" class="fc-form-label">Correo Electrónico *</label>
+                    {{ form.correo }}
+                    {% for error in form.correo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.telefono.id_for_label }}" class="fc-form-label">Teléfono</label>
+                    {{ form.telefono }}
+                    {% for error in form.telefono.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.perfil.id_for_label }}" class="fc-form-label">Perfil de Acceso *</label>
+                    {{ form.perfil }}
+                    {% for error in form.perfil.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        {{ form.habilitado }}
+                        <label for="{{ form.habilitado.id_for_label }}" class="form-check-label fw-semibold ms-1">
+                            Usuario habilitado
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                <a href="{% url 'listado_usuarios' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-4">{{ texto_boton }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

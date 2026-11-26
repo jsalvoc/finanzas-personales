@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo_formulario }} | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_transacciones' %}">Transacciones</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ titulo_formulario }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header">
+        <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">{{ titulo_formulario }}</h4>
+        <small class="text-muted">Registra un movimiento financiero indicando cuenta, categoría, monto y estado</small>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="{{ form.cuenta.id_for_label }}" class="fc-form-label">Cuenta *</label>
+                    {{ form.cuenta }}
+                    {% for error in form.cuenta.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.categoria.id_for_label }}" class="fc-form-label">Categoría *</label>
+                    {{ form.categoria }}
+                    {% for error in form.categoria.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.tipo_movimiento.id_for_label }}" class="fc-form-label">Tipo de Movimiento *</label>
+                    {{ form.tipo_movimiento }}
+                    {% for error in form.tipo_movimiento.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.monto.id_for_label }}" class="fc-form-label">Monto (CLP) *</label>
+                    {{ form.monto }}
+                    {% for error in form.monto.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label for="{{ form.fecha.id_for_label }}" class="fc-form-label">Fecha *</label>
+                    {{ form.fecha }}
+                    {% for error in form.fecha.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.estado.id_for_label }}" class="fc-form-label">Estado *</label>
+                    {{ form.estado }}
+                    {% for error in form.estado.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6 d-flex align-items-end gap-4">
+                    <div class="form-check mb-2">
+                        {{ form.es_excepcional }}
+                        <label for="{{ form.es_excepcional.id_for_label }}" class="form-check-label fw-semibold ms-1">
+                            Situación excepcional
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        {{ form.habilitado }}
+                        <label for="{{ form.habilitado.id_for_label }}" class="form-check-label fw-semibold ms-1">
+                            Habilitada
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label for="{{ form.descripcion.id_for_label }}" class="fc-form-label">Descripción</label>
+                    {{ form.descripcion }}
+                    {% for error in form.descripcion.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                <a href="{% url 'listado_transacciones' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+                <button type="submit" class="btn btn-primary px-4">{{ texto_boton }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

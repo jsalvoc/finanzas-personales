@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Detalle Indicador de Gestión | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_indicadores' %}">Indicadores de Gestión</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Indicador #{{ object.id }}</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card">
+    <div class="fc-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h4 class="mb-0 fw-bold" style="color: var(--fc-navy);">Indicador Período {{ object.periodo }}</h4>
+            <small class="text-muted">{{ object.usuario.nombre }} &middot; Registro #{{ object.id }}</small>
+        </div>
+        {% if object.habilitado %}
+            <span class="badge badge-soft-success px-3 py-2">Habilitado</span>
+        {% else %}
+            <span class="badge badge-soft-danger px-3 py-2">Deshabilitado</span>
+        {% endif %}
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Usuario</div>
+                    <div class="fc-detail-value">{{ object.usuario }}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Tendencia</div>
+                    <div class="fc-detail-value">{{ object.get_tendencia_display }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Total Ingresos</div>
+                    <div class="fc-detail-value fc-money text-success">${{ object.total_ingresos|intcomma }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Total Gastos</div>
+                    <div class="fc-detail-value fc-money text-danger">${{ object.total_gastos|intcomma }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Balance Neto</div>
+                    <div class="fc-detail-value fc-money">${{ object.balance_neto|intcomma }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Uso de Presupuesto</div>
+                    <div class="fc-detail-value">{{ object.porcentaje_uso_presupuesto }}%</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Fecha de Creación</div>
+                    <div class="fc-detail-value">{{ object.created_at|date:"d/m/Y H:i" }}</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fc-detail-item">
+                    <div class="fc-detail-label">Última Actualización</div>
+                    <div class="fc-detail-value">{{ object.updated_at|date:"d/m/Y H:i" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between gap-2 border-top pt-3">
+            <a href="{% url 'listado_indicadores' %}" class="btn btn-outline-secondary">Volver al listado</a>
+            <div class="d-flex gap-2">
+                <a href="{% url 'modificar_indicador' object.id %}" class="btn btn-primary">Editar</a>
+                <a href="{% url 'deshabilitar_indicador' object.id %}" class="btn btn-warning">Cambiar Estado</a>
+                <a href="{% url 'eliminar_indicador' object.id %}" class="btn btn-danger">Eliminar</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

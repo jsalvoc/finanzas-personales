@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Eliminar Cuenta Financiera | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'listado_cuentas' %}">Cuentas Financieras</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Eliminar</li>
+    </ol>
+</nav>
+
+<div class="fc-card fc-form-card border-danger">
+    <div class="fc-card-header bg-danger bg-opacity-10">
+        <h4 class="mb-0 fw-bold text-danger">Confirmar Eliminación de Cuenta Financiera</h4>
+    </div>
+    <div class="card-body p-4">
+        <p class="mb-3">¿Estás seguro de que deseas eliminar permanentemente esta cuenta financiera?</p>
+        <div class="alert alert-light border mb-4">
+            <div class="fw-bold fs-5" style="color: var(--fc-navy);">{{ object.nombre }}</div>
+            <div class="small text-muted">
+                Titular: {{ object.usuario.nombre }} &middot; Saldo actual: ${{ object.saldo_actual|intcomma }}
+            </div>
+        </div>
+        <p class="small text-danger mb-4">
+            Esta acción es irreversible y eliminará todas las transacciones vinculadas a esta cuenta.
+        </p>
+        <form method="post" class="d-flex justify-content-end gap-2">
+            {% csrf_token %}
+            <a href="{% url 'listado_cuentas' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+            <button type="submit" class="btn btn-danger px-4">Sí, eliminar definitivamente</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

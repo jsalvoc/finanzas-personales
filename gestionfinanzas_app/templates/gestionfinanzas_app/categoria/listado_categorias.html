@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Categorías | FinanzasCentral{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Categorías</li>
+    </ol>
+</nav>
+
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Categorías Financieras</h2>
+        <p class="fc-page-subtitle">Clasificación de ingresos, gastos y ahorros con control de visibilidad</p>
+    </div>
+    <a href="{% url 'crear_categoria' %}" class="btn btn-primary px-4">+ Nueva Categoría</a>
+</div>
+
+<div class="fc-card p-3 p-md-4">
+    {% if object_list %}
+    <div class="table-responsive">
+        <table id="tabla-categorias" class="table table-hover align-middle fc-table datatable-finanzas w-100">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th>Visibilidad</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in object_list %}
+                <tr>
+                    <td class="fw-bold">#{{ item.id }}</td>
+                    <td class="fw-semibold">{{ item.nombre }}</td>
+                    <td>
+                        {% if item.tipo == 'INGRESO' %}
+                            <span class="badge badge-soft-success">{{ item.get_tipo_display }}</span>
+                        {% elif item.tipo == 'GASTO' %}
+                            <span class="badge badge-soft-danger">{{ item.get_tipo_display }}</span>
+                        {% else %}
+                            <span class="badge badge-soft-info">{{ item.get_tipo_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.es_privada %}
+                            <span class="badge badge-soft-warning">Privada</span>
+                        {% else %}
+                            <span class="badge badge-soft-secondary">Pública</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.habilitado %}
+                            <span class="badge badge-soft-success">Habilitado</span>
+                        {% else %}
+                            <span class="badge badge-soft-danger">Deshabilitado</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="fc-actions">
+                            <a href="{% url 'detalle_categoria' item.id %}" class="btn btn-outline-info">Detalle</a>
+                            <a href="{% url 'modificar_categoria' item.id %}" class="btn btn-outline-primary">Editar</a>
+                            <a href="{% url 'deshabilitar_categoria' item.id %}" class="btn btn-outline-warning">Estado</a>
+                            <a href="{% url 'eliminar_categoria' item.id %}" class="btn btn-outline-danger">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold">No hay categorías registradas</h5>
+        <p class="text-muted">Crea categorías para clasificar movimientos y asignar presupuestos.</p>
+        <a href="{% url 'crear_categoria' %}" class="btn btn-primary">+ Crear Categoría</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
