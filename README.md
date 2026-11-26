@@ -1,26 +1,43 @@
-# FinanzasCentral - API REST de Finanzas Personales (Proyecto 27)
+# FinanzasCentral - Plataforma y API REST de Finanzas Personales (Proyecto 27)
 
-Plataforma financiera desarrollada con **Django** y **Django REST Framework (DRF)** para centralizar la gestión de presupuestos, cuentas, movimientos financieros, seguimiento de auditoría ante cambios de estado e indicadores de gestión.
+Plataforma financiera desarrollada con **Django** y **Django REST Framework (DRF)** que centraliza la gestión de presupuestos, cuentas financieras, movimientos diarios, trazabilidad de auditoría e indicadores de gestión, ofreciendo tanto **API REST completa** como **CRUD Web completo mediante Vistas Basadas en Clases (CBV) nativas de Django**, formularios `ModelForm` con widgets personalizados y archivos estáticos locales (Bootstrap/Flatly, jQuery y DataTables en español).
+
+---
 
 ## 1. Estructura del Proyecto
 
-- `drf/`: Configuración principal del proyecto Django (`settings.py` desacoplado con `python-decouple`, `urls.py`).
-- `gestionfinanzas_app/`: Aplicación principal con el modelo de datos (`models.py`), registro en administrador (`admin.py`), serializadores (`serializer.py`), controladores CRUD (`views.py`), enrutador REST (`urls.py`), migraciones (`migrations/`) y datos iniciales (`fixtures/`).
-- `scripts_sql/configuracion_bd.sql`: Script SQL obligatorio para crear la base de datos MySQL, el usuario y asignar privilegios.
+- `drf/`: Núcleo de configuración Django (`settings.py` desacoplado con `python-decouple`, configuración de `STATICFILES_DIRS`, `urls.py`).
+- `gestionfinanzas_app/`: Aplicación principal con:
+  - `models.py`: 9 entidades del dominio financiero con validaciones, `choices` y campos opcionales (`blank=True`).
+  - `forms.py`: Formularios `ModelForm` centralizados con widgets personalizados (`TextInput`, `NumberInput`, `EmailInput`, `DateInput`, `Select`, `Textarea`, `CheckboxInput`) y formularios dedicados de habilitación/deshabilitación.
+  - `views.py`: Vista pública `index()` con métricas en vivo desde MySQL, vista personalizada `error_404()`, 9 `ModelViewSet` (DRF) y 54 vistas CBV nativas (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `Deshabilitar`, `DeleteView`).
+  - `serializer.py`: Serializadores DRF para las 9 entidades.
+  - `urls.py`: Enrutador `DefaultRouter` para la API REST y rutas nombradas para todas las vistas CBV web.
+  - `admin.py`: Registro completo de modelos en Django Admin.
+  - `fixtures/`: Datos iniciales (`data_perfiles.json`, `data_tipos_cuenta.json`, `data_categorias.json`).
+  - `templates/`: Plantilla base (`base.html`), bienvenida pública (`index.html`), error `404.html` y plantillas CRUD organizadas por entidad.
+- `static/`: Archivos estáticos locales (`css/flatly.css`, `css/datatables.css`, `css/estilos.css`, `js/bootstrap.bundle.js`, `js/jquery_v4.0.0.js`, `js/datatables.js`, `js/datatables_default.js`, `js/gestionfinanzas_app/tablas.js`, `images/logo.svg`).
+- `scripts_sql/`: Scripts SQL separados para creación de base de datos (`01_crear_bd.sql`) y creación de usuario/permisos (`02_crear_usuario_permisos.sql`), además del consolidado `configuracion_bd.sql` en la raíz.
 - `.env`: Variables de entorno con credenciales de conexión a MySQL y `SECRET_KEY`.
-- `requirements.txt`: Lista estandarizada de dependencias del entorno virtual.
+- `requirements.txt`: Dependencias del entorno virtual.
 
-## 2. Modelo de Datos Implementado
+---
 
-1. **PerfilAcceso**: Perfiles de seguridad y niveles de permiso (`TOTAL`, `LECTURA_ESCRITURA`, `SOLO_LECTURA`).
-2. **TipoCuenta**: Catálogo de tipos de cuentas (Cuenta Corriente, Cuenta Vista/RUT, Ahorro, Efectivo).
-3. **Usuario**: Usuarios individuales que operan diariamente en la plataforma (RUT, contacto y perfil asociado).
-4. **Categoria**: Clasificación de ingresos, gastos y ahorros con control de visibilidad pública o privada (`es_privada`).
-5. **Cuenta**: Cuentas bancarias o billeteras de cada usuario con seguimiento de `saldo_inicial` y `saldo_actual`.
-6. **Presupuesto**: Límites presupuestarios por categoría y rango de fechas con control de monto ejecutado y estado.
-7. **Transaccion**: Movimientos diarios (`INGRESO`, `GASTO`, `TRANSFERENCIA`) con validación de estados (`PENDIENTE`, `COMPLETADA`, `OBSERVADA`, `ANULADA`) y marcado de situaciones excepcionales (`es_excepcional`).
-8. **HistorialAuditoria**: Registro histórico de auditoría para cada cambio de estado en las transacciones.
-9. **IndicadorGestion**: Resumen de indicadores financieros por usuario y período (ingresos, gastos, porcentaje de uso presupuestario y tendencia).
+## 2. Modelo de Datos Implementado (9 Entidades con CRUD Completo)
+
+1. **PerfilAcceso**: Roles de seguridad y niveles de permiso (`TOTAL`, `LECTURA_ESCRITURA`, `ESTANDAR`, `SOLO_LECTURA`).
+2. **TipoCuenta**: Catálogo de tipos de cuentas (Corriente, Vista/RUT, Ahorro, Efectivo).
+3. **Usuario**: Usuarios individuales que operan en la plataforma (RUT, correo, teléfono y perfil).
+4. **Categoria**: Clasificación de movimientos (`INGRESO`, `GASTO`, `AHORRO`) con visibilidad pública o privada.
+5. **Cuenta**: Cuentas bancarias o billeteras por usuario con `saldo_inicial` y `saldo_actual`.
+6. **Presupuesto**: Límites presupuestarios por usuario, categoría y vigencia con seguimiento de ejecución.
+7. **Transaccion**: Movimientos diarios (`INGRESO`, `GASTO`, `TRANSFERENCIA`), estados (`PENDIENTE`, `COMPLETADA`, `OBSERVADA`, `ANULADA`) y marcado de situaciones excepcionales.
+8. **HistorialAuditoria**: Registro histórico de auditoría ante cambios de estado en las transacciones.
+9. **IndicadorGestion**: Resumen periódico de ingresos, gastos, porcentaje de uso presupuestario y tendencia.
+
+> Todas las entidades implementan las 5 vistas CBV obligatorias (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`) más una vista adicional de control lógico (`Deshabilitar`/`Habilitar`), sin omitir ninguna entidad del modelo.
+
+---
 
 ## 3. Instalación y Puesta en Marcha Paso a Paso
 
@@ -32,16 +49,10 @@ pip install -r requirements.txt
 ```
 
 ### Paso 2: Configurar la Base de Datos en MySQL
-Ejecutar el script `scripts_sql/configuracion_bd.sql` en tu motor MySQL (MySQL Workbench, phpMyAdmin de XAMPP/Laragon o consola MySQL):
-```sql
-CREATE DATABASE IF NOT EXISTS finanzas_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE USER IF NOT EXISTS 'finanzas_user'@'localhost' IDENTIFIED BY 'Finanzas2026!';
-GRANT ALL PRIVILEGES ON finanzas_db.* TO 'finanzas_user'@'localhost';
-FLUSH PRIVILEGES;
-```
+Ejecutar en MySQL los scripts de `scripts_sql/` (en orden `01_crear_bd.sql` y `02_crear_usuario_permisos.sql`) o el script consolidado `configuracion_bd.sql`.
 
 ### Paso 3: Verificar el archivo `.env`
-En la raíz del proyecto (junto a `manage.py`) se incluye el archivo `.env` con las variables leídas por `drf/settings.py`:
+En la raíz del proyecto (junto a `manage.py`) debe existir `.env` con las variables leídas por `drf/settings.py`:
 ```env
 SECRET_KEY='django-insecure-+y2+wl@@8)=ym5*&b!ljq7=)xr2&vv4hx_03a&5yd9a@u*&f-_'
 DEBUG=True
@@ -52,32 +63,37 @@ USER='finanzas_user'
 PASSWORD='Finanzas2026!'
 ```
 
-### Paso 4: Crear y Aplicar Migraciones en MySQL
+### Paso 4: Aplicar Migraciones y Cargar Fixtures Iniciales
 ```powershell
 python manage.py makemigrations
 python manage.py migrate
-```
-
-### Paso 5: Cargar Datos Iniciales (`fixtures`) (Opcional recomendado)
-```powershell
 python manage.py loaddata data_perfiles data_tipos_cuenta data_categorias
 ```
 
-### Paso 6: Crear Superusuario e Iniciar el Servidor
+### Paso 5: Iniciar el Servidor
 ```powershell
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
-## 4. Endpoints REST Disponibles (CRUD Completo: GET, POST, PUT, PATCH, DELETE)
+---
 
-- **Raíz de la API (DefaultRouter)**: `http://127.0.0.1:8000/gestionfinanzas_app/`
-- **Perfiles de Acceso**: `http://127.0.0.1:8000/gestionfinanzas_app/perfiles-acceso/`
-- **Tipos de Cuenta**: `http://127.0.0.1:8000/gestionfinanzas_app/tipos-cuenta/`
-- **Usuarios**: `http://127.0.0.1:8000/gestionfinanzas_app/usuarios/`
-- **Categorías**: `http://127.0.0.1:8000/gestionfinanzas_app/categorias/`
-- **Cuentas**: `http://127.0.0.1:8000/gestionfinanzas_app/cuentas/`
-- **Presupuestos**: `http://127.0.0.1:8000/gestionfinanzas_app/presupuestos/`
-- **Transacciones**: `http://127.0.0.1:8000/gestionfinanzas_app/transacciones/`
-- **Historial de Auditoría**: `http://127.0.0.1:8000/gestionfinanzas_app/historial-auditoria/`
-- **Indicadores de Gestión**: `http://127.0.0.1:8000/gestionfinanzas_app/indicadores-gestion/`
+## 4. Rutas Principales
+
+### Vista Pública
+- **Bienvenida (raíz):** `http://127.0.0.1:8000/` y `http://127.0.0.1:8000/inicio/`
+
+### CRUD Web (Vistas Basadas en Clases - CBV)
+Cada entidad dispone de listado, creación, detalle, edición, cambio de estado (habilitar/deshabilitar) y eliminación con confirmación:
+- **Perfiles de Acceso:** `/gestionfinanzas_app/grupo_perfil/listado_perfiles/`
+- **Tipos de Cuenta:** `/gestionfinanzas_app/grupo_tipo_cuenta/listado_tipos_cuenta/`
+- **Usuarios:** `/gestionfinanzas_app/grupo_usuario/listado_usuarios/`
+- **Categorías:** `/gestionfinanzas_app/grupo_categoria/listado_categorias/`
+- **Cuentas Financieras:** `/gestionfinanzas_app/grupo_cuenta/listado_cuentas/`
+- **Presupuestos:** `/gestionfinanzas_app/grupo_presupuesto/listado_presupuestos/`
+- **Transacciones:** `/gestionfinanzas_app/grupo_transaccion/listado_transacciones/`
+- **Historial de Auditoría:** `/gestionfinanzas_app/grupo_auditoria/listado_auditorias/`
+- **Indicadores de Gestión:** `/gestionfinanzas_app/grupo_indicador/listado_indicadores/`
+
+### API REST (Django REST Framework - Acumulativa)
+- **Raíz de la API:** `http://127.0.0.1:8000/gestionfinanzas_app/`
+- Endpoints CRUD (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`): `perfiles-acceso/`, `tipos-cuenta/`, `usuarios/`, `categorias/`, `cuentas/`, `presupuestos/`, `transacciones/`, `historial-auditoria/`, `indicadores-gestion/`.
