@@ -1,12 +1,17 @@
 {% extends 'base.html' %}
 
-{% block title %}Página no encontrada - 404{% endblock %}
+{% block title %}Página no encontrada (404) - FinanzasCentral{% endblock %}
 
 {% block content %}
-<div class="text-center py-5">
-    <h1 class="display-1 fw-bold text-danger">404</h1>
-    <h3 class="mb-3">Registro o Ruta No Encontrada</h3>
-    <p class="text-muted mb-4">{{ mensaje_error|default:"La ruta a la que intentas acceder no existe en la plataforma de finanzas." }}</p>
-    <a href="/" class="btn btn-primary">Volver al Inicio</a>
+<div class="fc-card p-5 text-center mx-auto my-5" style="max-width: 620px;">
+    <div class="display-1 fw-bold text-danger mb-2">404</div>
+    <h2 class="fw-bold mb-3" style="color: var(--fc-navy);">Registro o Ruta No Encontrada</h2>
+    <p class="text-muted mb-4">
+        {{ mensaje_error|default:"La ruta o recurso financiero que buscas no existe o fue movido en la plataforma." }}
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'index' %}" class="btn btn-primary px-4">Volver al Inicio</a>
+        <a href="{% url 'listado_transacciones' %}" class="btn btn-outline-secondary px-4">Ver Transacciones</a>
+    </div>
 </div>
 {% endblock %}
