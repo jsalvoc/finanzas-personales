@@ -1,63 +1,195 @@
 {% extends 'base.html' %}
+{% load humanize %}
 
 {% block title %}Bienvenido - {{ plataforma }}{% endblock %}
 
 {% block content %}
-<div class="p-4 mb-4 bg-white rounded-3 shadow-sm border">
-    <div class="row align-items-center">
-        <div class="col-md-8">
-            <h1 class="display-6 fw-bold text-dark">Bienvenido a {{ plataforma }}</h1>
-            <p class="text-muted">Plataforma financiera para la gestión centralizada de presupuestos, movimientos y auditoría de datos históricos.</p>
+<section class="fc-hero p-4 p-lg-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="badge bg-primary">Versión {{ version }}</span>
+                <span class="badge bg-success">{{ estado }}</span>
+                <span class="badge badge-soft-info">Proyecto 27 &middot; Finanzas Personales</span>
+            </div>
+            <h1 class="display-6 fw-bold mb-2" style="color: var(--fc-navy);">
+                Bienvenido a {{ plataforma }}
+            </h1>
+            <p class="text-muted mb-4" style="max-width: 660px;">
+                Plataforma centralizada para la gestión de presupuestos, cuentas financieras, movimientos diarios,
+                trazabilidad de auditoría e indicadores de gestión. Administra toda la información desde vistas web
+                o mediante la API REST integrada.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'crear_transaccion' %}" class="btn btn-primary px-4">Registrar Transacción</a>
+                <a href="{% url 'listado_cuentas' %}" class="btn btn-outline-primary px-4">Ver Cuentas</a>
+                <a href="/gestionfinanzas_app/" class="btn btn-outline-secondary px-4" target="_blank" rel="noopener">Explorar API REST</a>
+            </div>
         </div>
-        <div class="col-md-4 text-md-end">
-            <span class="badge bg-primary fs-6">Versión {{ version }}</span>
-            <span class="badge {% if estado == 'Operativo' %}bg-success{% else %}bg-danger{% endif %} fs-6">
-                {{ estado }}
-            </span>
+        <div class="col-lg-4">
+            <div class="fc-card p-3 p-md-4 bg-white">
+                <div class="fc-kpi-label mb-1">Saldo Consolidado Activo</div>
+                <div class="fc-kpi-value mb-2" style="color: var(--fc-emerald);">${{ saldo_total|intcomma }}</div>
+                <div class="d-flex justify-content-between small text-muted border-top pt-2 mt-2">
+                    <span>Cuentas activas: <strong>{{ total_cuentas }}</strong></span>
+                    <span>Usuarios: <strong>{{ total_usuarios }}</strong></span>
+                </div>
+            </div>
         </div>
     </div>
-</div>
+</section>
 
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 fw-bold">Últimos Movimientos Registrados</h5>
-        <span class="badge bg-secondary">Total: {{ total_operaciones }} operaciones</span>
+<!-- KPIs -->
+<section class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="fc-kpi-label">Ingresos Completados</div>
+                <div class="fc-kpi-value text-success mt-1">${{ total_ingresos|intcomma }}</div>
+                <small class="text-muted">Movimientos tipo ingreso</small>
+            </div>
+            <span class="fc-kpi-icon badge-soft-success fw-bold">+</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="fc-kpi-label">Gastos Completados</div>
+                <div class="fc-kpi-value text-danger mt-1">${{ total_gastos|intcomma }}</div>
+                <small class="text-muted">Movimientos tipo gasto</small>
+            </div>
+            <span class="fc-kpi-icon badge-soft-danger fw-bold">&minus;</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="fc-kpi-label">Balance Neto</div>
+                <div class="fc-kpi-value mt-1 {% if balance_neto >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                    ${{ balance_neto|intcomma }}
+                </div>
+                <small class="text-muted">Ingresos menos gastos</small>
+            </div>
+            <span class="fc-kpi-icon badge-soft-info fw-bold">=</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="fc-kpi-label">Presupuestos Activos</div>
+                <div class="fc-kpi-value mt-1">{{ total_presupuestos }}</div>
+                <small class="text-muted">{{ total_transacciones }} transacciones totales</small>
+            </div>
+            <span class="fc-kpi-icon badge-soft-warning fw-bold">#</span>
+        </div>
+    </div>
+</section>
+
+<!-- Últimos movimientos -->
+<section class="fc-card mb-4">
+    <div class="fc-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="mb-0 fw-bold" style="color: var(--fc-navy);">Últimos Movimientos Registrados</h5>
+            <small class="text-muted">Actividad financiera reciente en la base de datos</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'listado_transacciones' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-primary">+ Nueva Transacción</a>
+        </div>
     </div>
     <div class="card-body p-0">
+        {% if movimientos %}
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="table table-hover align-middle fc-table mb-0">
+                <thead>
                     <tr>
-                        <th>ID Transacción</th>
-                        <th>Descripción</th>
-                        <th>Clasificación</th>
+                        <th>ID</th>
+                        <th>Fecha</th>
+                        <th>Cuenta</th>
+                        <th>Categoría</th>
+                        <th>Tipo</th>
+                        <th>Estado</th>
                         <th class="text-end">Monto</th>
+                        <th class="text-center">Detalle</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for movimiento in movimientos %}
+                    {% for mov in movimientos %}
                     <tr>
-                        <td class="fw-bold">{{ movimiento.id_transaccion }}</td>
-                        <td>{{ movimiento.descripcion }}</td>
+                        <td class="fw-bold">#{{ mov.id }}</td>
+                        <td>{{ mov.fecha|date:"d/m/Y" }}</td>
+                        <td>{{ mov.cuenta.nombre }}</td>
+                        <td>{{ mov.categoria.nombre }}</td>
                         <td>
-                            {% if movimiento.clasificacion == 'perdida' %}
-                                <span class="badge bg-danger">Pérdida</span>
-                            {% elif movimiento.clasificacion == 'costo' %}
-                                <span class="badge bg-info text-dark">Costo Operacional</span>
+                            {% if mov.tipo_movimiento == 'INGRESO' %}
+                                <span class="badge badge-soft-success">Ingreso</span>
+                            {% elif mov.tipo_movimiento == 'GASTO' %}
+                                <span class="badge badge-soft-danger">Gasto</span>
                             {% else %}
-                                <span class="badge bg-secondary">Gasto Estándar</span>
+                                <span class="badge badge-soft-info">Transferencia</span>
                             {% endif %}
                         </td>
-                        <td class="text-end fw-bold">${{ movimiento.monto }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="4" class="text-center py-3 text-muted">No hay movimientos registrados.</td>
+                        <td>
+                            {% if mov.estado == 'COMPLETADA' %}
+                                <span class="badge badge-soft-success">{{ mov.get_estado_display }}</span>
+                            {% elif mov.estado == 'PENDIENTE' %}
+                                <span class="badge badge-soft-warning">{{ mov.get_estado_display }}</span>
+                            {% elif mov.estado == 'OBSERVADA' %}
+                                <span class="badge badge-soft-info">{{ mov.get_estado_display }}</span>
+                            {% else %}
+                                <span class="badge badge-soft-danger">{{ mov.get_estado_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fc-money">${{ mov.monto|intcomma }}</td>
+                        <td class="text-center">
+                            <a href="{% url 'detalle_transaccion' mov.id %}" class="btn btn-sm btn-outline-info">Ver</a>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% else %}
+        <div class="text-center py-5 px-3">
+            <h6 class="fw-bold mb-1" style="color: var(--fc-navy);">Aún no hay transacciones registradas</h6>
+            <p class="text-muted small mb-3">
+                Crea primero un usuario y una cuenta financiera para comenzar a registrar movimientos en el sistema.
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a href="{% url 'crear_usuario' %}" class="btn btn-sm btn-outline-primary">1. Crear Usuario</a>
+                <a href="{% url 'crear_cuenta' %}" class="btn btn-sm btn-outline-primary">2. Crear Cuenta</a>
+                <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-primary">3. Registrar Transacción</a>
+            </div>
+        </div>
+        {% endif %}
     </div>
-</div>
+</section>
+
+<!-- Acceso rápido a los 9 módulos CRUD -->
+<section class="mb-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0" style="color: var(--fc-navy);">Módulos del Sistema (CRUD Completo)</h5>
+            <small class="text-muted">Acceso directo a la administración de las 9 entidades del modelo de datos</small>
+        </div>
+    </div>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        {% for modulo in resumen_modulos %}
+        <div class="col">
+            <div class="fc-module-card p-3 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge badge-soft-secondary">{{ modulo.grupo }}</span>
+                    <span class="badge bg-primary rounded-pill">{{ modulo.cantidad }} reg.</span>
+                </div>
+                <h6 class="fw-bold mb-1" style="color: var(--fc-navy);">{{ modulo.titulo }}</h6>
+                <p class="text-muted small mb-3 flex-grow-1">{{ modulo.descripcion }}</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a href="{% url modulo.url_lista %}" class="btn btn-sm btn-outline-primary flex-fill">Listar</a>
+                    <a href="{% url modulo.url_crear %}" class="btn btn-sm btn-primary flex-fill">+ Nuevo</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}
