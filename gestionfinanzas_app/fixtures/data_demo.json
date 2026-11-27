@@ -1,0 +1,301 @@
+[
+    {
+        "model": "gestionfinanzas_app.usuario",
+        "pk": 1,
+        "fields": {
+            "nombre": "Camila Morales Soto",
+            "rut": "18.452.910-4",
+            "correo": "camila.morales@finanzascentral.cl",
+            "telefono": "+56984123045",
+            "perfil": 2,
+            "habilitado": true,
+            "created_at": "2026-10-20T09:15:00",
+            "updated_at": "2026-10-20T09:15:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.usuario",
+        "pk": 2,
+        "fields": {
+            "nombre": "Matías Herrera Rojas",
+            "rut": "17.903.412-K",
+            "correo": "matias.herrera@finanzascentral.cl",
+            "telefono": "+56973219840",
+            "perfil": 2,
+            "habilitado": true,
+            "created_at": "2026-10-21T10:30:00",
+            "updated_at": "2026-10-21T10:30:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.usuario",
+        "pk": 3,
+        "fields": {
+            "nombre": "Valentina Castro Vega",
+            "rut": "16.218.745-1",
+            "correo": "valentina.castro@finanzascentral.cl",
+            "telefono": "+56961904412",
+            "perfil": 3,
+            "habilitado": true,
+            "created_at": "2026-10-22T11:00:00",
+            "updated_at": "2026-10-22T11:00:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.cuenta",
+        "pk": 1,
+        "fields": {
+            "nombre": "Cuenta Corriente Principal",
+            "institucion": "Banco de Chile",
+            "usuario": 1,
+            "tipo_cuenta": 1,
+            "saldo_inicial": "1200000",
+            "saldo_actual": "1845000",
+            "es_privada": true,
+            "habilitado": true,
+            "created_at": "2026-10-25T09:00:00",
+            "updated_at": "2026-11-24T18:30:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.cuenta",
+        "pk": 2,
+        "fields": {
+            "nombre": "Fondo de Ahorro Programado",
+            "institucion": "BancoEstado",
+            "usuario": 1,
+            "tipo_cuenta": 3,
+            "saldo_inicial": "850000",
+            "saldo_actual": "1150000",
+            "es_privada": true,
+            "habilitado": true,
+            "created_at": "2026-10-25T09:10:00",
+            "updated_at": "2026-11-20T12:00:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.cuenta",
+        "pk": 3,
+        "fields": {
+            "nombre": "Cuenta Vista Diaria",
+            "institucion": "Banco Santander",
+            "usuario": 2,
+            "tipo_cuenta": 2,
+            "saldo_inicial": "420000",
+            "saldo_actual": "580000",
+            "es_privada": false,
+            "habilitado": true,
+            "created_at": "2026-10-28T14:20:00",
+            "updated_at": "2026-11-23T16:45:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.presupuesto",
+        "pk": 1,
+        "fields": {
+            "nombre": "Presupuesto Vivienda Noviembre",
+            "usuario": 1,
+            "categoria": 2,
+            "monto_limite": "520000",
+            "monto_ejecutado": "465000",
+            "fecha_inicio": "2026-11-01",
+            "fecha_fin": "2026-11-30",
+            "estado": "ACTIVO",
+            "habilitado": true,
+            "created_at": "2026-11-01T08:00:00",
+            "updated_at": "2026-11-15T10:00:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.presupuesto",
+        "pk": 2,
+        "fields": {
+            "nombre": "Presupuesto Alimentación Mensual",
+            "usuario": 1,
+            "categoria": 3,
+            "monto_limite": "280000",
+            "monto_ejecutado": "198500",
+            "fecha_inicio": "2026-11-01",
+            "fecha_fin": "2026-11-30",
+            "estado": "ACTIVO",
+            "habilitado": true,
+            "created_at": "2026-11-01T08:15:00",
+            "updated_at": "2026-11-22T19:10:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.presupuesto",
+        "pk": 3,
+        "fields": {
+            "nombre": "Presupuesto Movilidad y Transporte",
+            "usuario": 2,
+            "categoria": 4,
+            "monto_limite": "120000",
+            "monto_ejecutado": "126000",
+            "fecha_inicio": "2026-11-01",
+            "fecha_fin": "2026-11-30",
+            "estado": "EXCEDIDO",
+            "habilitado": true,
+            "created_at": "2026-11-01T08:30:00",
+            "updated_at": "2026-11-24T09:40:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.transaccion",
+        "pk": 1,
+        "fields": {
+            "cuenta": 1,
+            "categoria": 1,
+            "tipo_movimiento": "INGRESO",
+            "monto": "1650000",
+            "fecha": "2026-11-02",
+            "descripcion": "Abono remuneración mensual noviembre",
+            "estado": "COMPLETADA",
+            "es_excepcional": false,
+            "habilitado": true,
+            "created_at": "2026-11-02T09:05:00",
+            "updated_at": "2026-11-02T09:05:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.transaccion",
+        "pk": 2,
+        "fields": {
+            "cuenta": 1,
+            "categoria": 2,
+            "tipo_movimiento": "GASTO",
+            "monto": "465000",
+            "fecha": "2026-11-05",
+            "descripcion": "Pago dividendo, gastos comunes y servicios básicos",
+            "estado": "COMPLETADA",
+            "es_excepcional": false,
+            "habilitado": true,
+            "created_at": "2026-11-05T11:20:00",
+            "updated_at": "2026-11-05T11:20:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.transaccion",
+        "pk": 3,
+        "fields": {
+            "cuenta": 1,
+            "categoria": 3,
+            "tipo_movimiento": "GASTO",
+            "monto": "112500",
+            "fecha": "2026-11-12",
+            "descripcion": "Compra quincenal de supermercado",
+            "estado": "COMPLETADA",
+            "es_excepcional": false,
+            "habilitado": true,
+            "created_at": "2026-11-12T18:45:00",
+            "updated_at": "2026-11-12T18:45:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.transaccion",
+        "pk": 4,
+        "fields": {
+            "cuenta": 2,
+            "categoria": 5,
+            "tipo_movimiento": "TRANSFERENCIA",
+            "monto": "300000",
+            "fecha": "2026-11-15",
+            "descripcion": "Aporte mensual a fondo de emergencia",
+            "estado": "COMPLETADA",
+            "es_excepcional": false,
+            "habilitado": true,
+            "created_at": "2026-11-15T10:15:00",
+            "updated_at": "2026-11-15T10:15:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.transaccion",
+        "pk": 5,
+        "fields": {
+            "cuenta": 3,
+            "categoria": 4,
+            "tipo_movimiento": "GASTO",
+            "monto": "86000",
+            "fecha": "2026-11-21",
+            "descripcion": "Mantención preventiva y carga de combustible",
+            "estado": "OBSERVADA",
+            "es_excepcional": true,
+            "habilitado": true,
+            "created_at": "2026-11-21T16:30:00",
+            "updated_at": "2026-11-22T09:10:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.transaccion",
+        "pk": 6,
+        "fields": {
+            "cuenta": 3,
+            "categoria": 1,
+            "tipo_movimiento": "INGRESO",
+            "monto": "950000",
+            "fecha": "2026-11-23",
+            "descripcion": "Honorarios por asesoría financiera independiente",
+            "estado": "COMPLETADA",
+            "es_excepcional": false,
+            "habilitado": true,
+            "created_at": "2026-11-23T15:00:00",
+            "updated_at": "2026-11-23T15:00:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.historialauditoria",
+        "pk": 1,
+        "fields": {
+            "transaccion": 2,
+            "usuario_responsable": 3,
+            "estado_anterior": "PENDIENTE",
+            "estado_nuevo": "COMPLETADA",
+            "motivo": "Conciliación confirmada con cartola bancaria mensual.",
+            "fecha_cambio": "2026-11-05T14:00:00",
+            "habilitado": true
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.historialauditoria",
+        "pk": 2,
+        "fields": {
+            "transaccion": 5,
+            "usuario_responsable": 3,
+            "estado_anterior": "PENDIENTE",
+            "estado_nuevo": "OBSERVADA",
+            "motivo": "Gasto excepcional supera el límite mensual asignado a Transporte.",
+            "fecha_cambio": "2026-11-22T09:10:00",
+            "habilitado": true
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.indicadorgestion",
+        "pk": 1,
+        "fields": {
+            "usuario": 1,
+            "periodo": "2026-11",
+            "total_ingresos": "1650000",
+            "total_gastos": "663500",
+            "porcentaje_uso_presupuesto": "82.94",
+            "tendencia": "POSITIVA",
+            "habilitado": true,
+            "created_at": "2026-11-25T10:00:00",
+            "updated_at": "2026-11-25T10:00:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.indicadorgestion",
+        "pk": 2,
+        "fields": {
+            "usuario": 2,
+            "periodo": "2026-11",
+            "total_ingresos": "950000",
+            "total_gastos": "126000",
+            "porcentaje_uso_presupuesto": "105.00",
+            "tendencia": "ALERTA",
+            "habilitado": true,
+            "created_at": "2026-11-25T10:15:00",
+            "updated_at": "2026-11-25T10:15:00"
+        }
+    }
+]

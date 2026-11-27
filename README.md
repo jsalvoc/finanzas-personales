@@ -67,7 +67,7 @@ PASSWORD='Finanzas2026!'
 ```powershell
 python manage.py makemigrations
 python manage.py migrate
-python manage.py loaddata data_perfiles data_tipos_cuenta data_categorias
+python manage.py loaddata data_perfiles data_tipos_cuenta data_categorias data_demo
 ```
 
 ### Paso 5: Iniciar el Servidor
