@@ -1,29 +1,26 @@
 {% extends 'base.html' %}
 {% load humanize %}
 
-{% block title %}Bienvenido - {{ plataforma }}{% endblock %}
+{% block title %}Inicio - {{ plataforma }}{% endblock %}
 
 {% block content %}
 <section class="fc-hero p-4 p-lg-5 mb-4">
     <div class="row align-items-center g-4">
         <div class="col-lg-8">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <span class="badge bg-primary">Versión {{ version }}</span>
-                <span class="badge bg-success">{{ estado }}</span>
-                <span class="badge badge-soft-info">Proyecto 27 &middot; Finanzas Personales</span>
+            <div class="mb-2">
+                <span class="badge badge-soft-info px-3 py-2">Gestión Financiera Personal</span>
             </div>
             <h1 class="display-6 fw-bold mb-2" style="color: var(--fc-navy);">
                 Bienvenido a {{ plataforma }}
             </h1>
-            <p class="text-muted mb-4" style="max-width: 660px;">
-                Plataforma centralizada para la gestión de presupuestos, cuentas financieras, movimientos diarios,
-                trazabilidad de auditoría e indicadores de gestión. Administra toda la información desde vistas web
-                o mediante la API REST integrada.
+            <p class="text-muted mb-4" style="max-width: 640px;">
+                Centraliza el control de tus presupuestos, cuentas bancarias y movimientos diarios en un solo lugar.
+                Supervisa tu liquidez en tiempo real, mantén la trazabilidad de cada operación y analiza tu evolución financiera.
             </p>
             <div class="d-flex flex-wrap gap-2">
                 <a href="{% url 'crear_transaccion' %}" class="btn btn-primary px-4">Registrar Transacción</a>
                 <a href="{% url 'listado_cuentas' %}" class="btn btn-outline-primary px-4">Ver Cuentas</a>
-                <a href="/gestionfinanzas_app/" class="btn btn-outline-secondary px-4" target="_blank" rel="noopener">Explorar API REST</a>
+                <a href="{% url 'listado_presupuestos' %}" class="btn btn-outline-secondary px-4">Revisar Presupuestos</a>
             </div>
         </div>
         <div class="col-lg-4">
@@ -32,14 +29,14 @@
                 <div class="fc-kpi-value mb-2" style="color: var(--fc-emerald);">${{ saldo_total|intcomma }}</div>
                 <div class="d-flex justify-content-between small text-muted border-top pt-2 mt-2">
                     <span>Cuentas activas: <strong>{{ total_cuentas }}</strong></span>
-                    <span>Usuarios: <strong>{{ total_usuarios }}</strong></span>
+                    <span>Usuarios activos: <strong>{{ total_usuarios }}</strong></span>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- KPIs -->
+<!-- Indicadores principales -->
 <section class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
         <div class="fc-kpi-card d-flex justify-content-between align-items-start">
@@ -78,7 +75,7 @@
             <div>
                 <div class="fc-kpi-label">Presupuestos Activos</div>
                 <div class="fc-kpi-value mt-1">{{ total_presupuestos }}</div>
-                <small class="text-muted">{{ total_transacciones }} transacciones totales</small>
+                <small class="text-muted">{{ total_transacciones }} movimientos registrados</small>
             </div>
             <span class="fc-kpi-icon badge-soft-warning fw-bold">#</span>
         </div>
@@ -90,7 +87,7 @@
     <div class="fc-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <h5 class="mb-0 fw-bold" style="color: var(--fc-navy);">Últimos Movimientos Registrados</h5>
-            <small class="text-muted">Actividad financiera reciente en la base de datos</small>
+            <small class="text-muted">Actividad financiera reciente en tus cuentas</small>
         </div>
         <div class="d-flex gap-2">
             <a href="{% url 'listado_transacciones' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
@@ -153,7 +150,7 @@
         <div class="text-center py-5 px-3">
             <h6 class="fw-bold mb-1" style="color: var(--fc-navy);">Aún no hay transacciones registradas</h6>
             <p class="text-muted small mb-3">
-                Crea primero un usuario y una cuenta financiera para comenzar a registrar movimientos en el sistema.
+                Crea un usuario y una cuenta financiera para comenzar a registrar movimientos.
             </p>
             <div class="d-flex justify-content-center gap-2 flex-wrap">
                 <a href="{% url 'crear_usuario' %}" class="btn btn-sm btn-outline-primary">1. Crear Usuario</a>
@@ -165,12 +162,12 @@
     </div>
 </section>
 
-<!-- Acceso rápido a los 9 módulos CRUD -->
+<!-- Áreas de gestión -->
 <section class="mb-2">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h5 class="fw-bold mb-0" style="color: var(--fc-navy);">Módulos del Sistema (CRUD Completo)</h5>
-            <small class="text-muted">Acceso directo a la administración de las 9 entidades del modelo de datos</small>
+            <h5 class="fw-bold mb-0" style="color: var(--fc-navy);">Áreas de Gestión</h5>
+            <small class="text-muted">Acceso directo a todos los módulos operativos y de análisis financiero</small>
         </div>
     </div>
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
@@ -184,7 +181,7 @@
                 <h6 class="fw-bold mb-1" style="color: var(--fc-navy);">{{ modulo.titulo }}</h6>
                 <p class="text-muted small mb-3 flex-grow-1">{{ modulo.descripcion }}</p>
                 <div class="d-flex gap-2 mt-auto">
-                    <a href="{% url modulo.url_lista %}" class="btn btn-sm btn-outline-primary flex-fill">Listar</a>
+                    <a href="{% url modulo.url_lista %}" class="btn btn-sm btn-outline-primary flex-fill">Ver listado</a>
                     <a href="{% url modulo.url_crear %}" class="btn btn-sm btn-primary flex-fill">+ Nuevo</a>
                 </div>
             </div>
