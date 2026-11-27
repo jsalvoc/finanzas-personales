@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Crear Cuenta | FinanzasCentral{% endblock %}
+
+{% block content %}
+<div class="fc-card mx-auto my-4" style="max-width: 560px;">
+    <div class="fc-card-header text-center py-4">
+        <h3 class="fw-bold mb-1" style="color: var(--fc-navy);">Crear Cuenta</h3>
+        <p class="text-muted small mb-0">Regístrate para administrar tus cuentas, presupuestos y movimientos</p>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <label for="{{ form.username.id_for_label }}" class="fc-form-label">Nombre de Usuario *</label>
+                    {{ form.username }}
+                    {% for error in form.username.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.first_name.id_for_label }}" class="fc-form-label">Nombre</label>
+                    {{ form.first_name }}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.last_name.id_for_label }}" class="fc-form-label">Apellido</label>
+                    {{ form.last_name }}
+                </div>
+                <div class="col-12">
+                    <label for="{{ form.email.id_for_label }}" class="fc-form-label">Correo Electrónico *</label>
+                    {{ form.email }}
+                    {% for error in form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.password1.id_for_label }}" class="fc-form-label">Contraseña *</label>
+                    {{ form.password1 }}
+                    {% for error in form.password1.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.password2.id_for_label }}" class="fc-form-label">Confirmar Contraseña *</label>
+                    {{ form.password2 }}
+                    {% for error in form.password2.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mt-4">Registrarse</button>
+        </form>
+
+        <div class="text-center border-top pt-3 mt-4 small">
+            <span class="text-muted">¿Ya tienes cuenta?</span>
+            <a href="{% url 'login' %}" class="fw-semibold text-decoration-none ms-1">Iniciar sesión</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

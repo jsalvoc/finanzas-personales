@@ -17,8 +17,11 @@ Plataforma financiera desarrollada con **Django** y **Django REST Framework (DRF
   - `fixtures/`: Datos iniciales (`data_perfiles.json`, `data_tipos_cuenta.json`, `data_categorias.json`).
   - `templates/`: Plantilla base (`base.html`), bienvenida pública (`index.html`), error `404.html` y plantillas CRUD organizadas por entidad.
 - `static/`: Archivos estáticos locales (`css/flatly.css`, `css/datatables.css`, `css/estilos.css`, `js/bootstrap.bundle.js`, `js/jquery_v4.0.0.js`, `js/datatables.js`, `js/datatables_default.js`, `js/gestionfinanzas_app/tablas.js`, `images/logo.svg`).
-- `scripts_sql/`: Scripts SQL separados para creación de base de datos (`01_crear_bd.sql`) y creación de usuario/permisos (`02_crear_usuario_permisos.sql`), además del consolidado `configuracion_bd.sql` en la raíz.
-- `.env`: Variables de entorno con credenciales de conexión a MySQL y `SECRET_KEY`.
+- `scripts_sql/`: 3 scripts SQL separados para reconstruir la base de datos:
+  - `01_crear_base_datos.sql`: Creación de la base de datos MySQL.
+  - `02_crear_usuario.sql`: Creación del usuario de aplicación.
+  - `03_asignar_permisos.sql`: Asignación de privilegios sobre la base de datos.
+- `.env`: Variables de entorno (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `SECRET_KEY`, `DEBUG`).
 - `requirements.txt`: Dependencias del entorno virtual.
 
 ---
@@ -49,18 +52,21 @@ pip install -r requirements.txt
 ```
 
 ### Paso 2: Configurar la Base de Datos en MySQL
-Ejecutar en MySQL los scripts de `scripts_sql/` (en orden `01_crear_bd.sql` y `02_crear_usuario_permisos.sql`) o el script consolidado `configuracion_bd.sql`.
+Ejecutar en MySQL los 3 scripts de `scripts_sql/` en orden:
+1. `scripts_sql/01_crear_base_datos.sql`
+2. `scripts_sql/02_crear_usuario.sql`
+3. `scripts_sql/03_asignar_permisos.sql`
 
 ### Paso 3: Verificar el archivo `.env`
 En la raíz del proyecto (junto a `manage.py`) debe existir `.env` con las variables leídas por `drf/settings.py`:
 ```env
 SECRET_KEY='django-insecure-+y2+wl@@8)=ym5*&b!ljq7=)xr2&vv4hx_03a&5yd9a@u*&f-_'
 DEBUG=True
-NAME='finanzas_db'
-HOST='localhost'
-PORT='3306'
-USER='finanzas_user'
-PASSWORD='Finanzas2026!'
+DB_NAME='finanzas_db'
+DB_HOST='localhost'
+DB_PORT='3306'
+DB_USER='finanzas_user'
+DB_PASSWORD='Finanzas2026!'
 ```
 
 ### Paso 4: Aplicar Migraciones y Cargar Fixtures Iniciales
@@ -79,8 +85,14 @@ python manage.py runserver
 
 ## 4. Rutas Principales
 
-### Vista Pública
-- **Bienvenida (raíz):** `http://127.0.0.1:8000/` y `http://127.0.0.1:8000/inicio/`
+### Vista Pública y Autenticación
+- **Bienvenida pública (raíz):** `http://127.0.0.1:8000/` y `http://127.0.0.1:8000/inicio/`
+- **Iniciar sesión:** `http://127.0.0.1:8000/login/`
+- **Registro de usuarios:** `http://127.0.0.1:8000/registro/`
+- **Cerrar sesión:** `http://127.0.0.1:8000/logout/` (POST)
+- **Panel financiero protegido (`@login_required`):** `http://127.0.0.1:8000/dashboard/`
+
+> Todas las vistas CRUD basadas en clases están protegidas con `LoginRequiredMixin` y todos los endpoints de la API REST están protegidos con `SessionAuthentication`, `BasicAuthentication` e `IsAuthenticated`.
 
 ### CRUD Web (Vistas Basadas en Clases - CBV)
 Cada entidad dispone de listado, creación, detalle, edición, cambio de estado (habilitar/deshabilitar) y eliminación con confirmación:

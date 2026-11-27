@@ -32,6 +32,12 @@
                            href="{% url 'index' %}">Inicio</a>
                     </li>
 
+                    {% if request.user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                           href="{% url 'dashboard' %}">Panel</a>
+                    </li>
+
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Operaciones
@@ -76,12 +82,25 @@
                             <li><a class="dropdown-item" href="{% url 'listado_indicadores' %}">Indicadores de Gestión</a></li>
                         </ul>
                     </li>
+                    {% endif %}
                 </ul>
 
-                <div class="d-flex align-items-center">
-                    <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-success fw-semibold px-3">
-                        + Nuevo Movimiento
-                    </a>
+                <div class="d-flex align-items-center gap-2">
+                    {% if request.user.is_authenticated %}
+                        <span class="text-white-50 small d-none d-xl-inline">
+                            Hola, <strong class="text-white">{{ request.user.username }}</strong>
+                        </span>
+                        <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-success fw-semibold px-3">
+                            + Movimiento
+                        </a>
+                        <form action="{% url 'logout' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-light">Cerrar sesión</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-sm btn-outline-light px-3">Iniciar sesión</a>
+                        <a href="{% url 'registro' %}" class="btn btn-sm btn-success fw-semibold px-3">Crear cuenta</a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -106,10 +125,15 @@
         <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
             <small>&copy; 2026 <strong>FinanzasCentral</strong> &mdash; Plataforma de Gestión Financiera Personal</small>
             <small>
-                <a href="{% url 'index' %}">Inicio</a> &middot;
-                <a href="{% url 'listado_cuentas' %}">Cuentas</a> &middot;
-                <a href="{% url 'listado_transacciones' %}">Transacciones</a> &middot;
-                <a href="{% url 'listado_presupuestos' %}">Presupuestos</a>
+                <a href="{% url 'index' %}">Inicio</a>
+                {% if request.user.is_authenticated %}
+                    &middot; <a href="{% url 'dashboard' %}">Panel</a>
+                    &middot; <a href="{% url 'listado_cuentas' %}">Cuentas</a>
+                    &middot; <a href="{% url 'listado_transacciones' %}">Transacciones</a>
+                {% else %}
+                    &middot; <a href="{% url 'login' %}">Iniciar sesión</a>
+                    &middot; <a href="{% url 'registro' %}">Registrarse</a>
+                {% endif %}
             </small>
         </div>
     </footer>

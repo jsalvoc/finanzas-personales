@@ -1,5 +1,71 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.models import User
 from . import models as mod
+
+
+class LoginForm(AuthenticationForm):
+    username = forms.CharField(
+        label='Nombre de Usuario',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ingresa tu nombre de usuario',
+            'autofocus': True,
+        }),
+    )
+    password = forms.CharField(
+        label='Contraseña',
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ingresa tu contraseña',
+        }),
+    )
+
+
+class RegistroUsuarioForm(UserCreationForm):
+    email = forms.EmailField(
+        label='Correo Electrónico',
+        required=True,
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ej: nombre@correo.cl',
+        }),
+    )
+    first_name = forms.CharField(
+        label='Nombre',
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Tu nombre',
+        }),
+    )
+    last_name = forms.CharField(
+        label='Apellido',
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Tu apellido',
+        }),
+    )
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'email', 'password1', 'password2']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].widget.attrs.update({
+            'class': 'form-control',
+            'placeholder': 'Elige un nombre de usuario',
+        })
+        self.fields['password1'].widget.attrs.update({
+            'class': 'form-control',
+            'placeholder': 'Crea una contraseña segura',
+        })
+        self.fields['password2'].widget.attrs.update({
+            'class': 'form-control',
+            'placeholder': 'Repite la contraseña',
+        })
 
 
 class PerfilAccesoForm(forms.ModelForm):

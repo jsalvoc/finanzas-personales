@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Panel Financiero | {{ plataforma }}{% endblock %}
+
+{% block content %}
+<div class="fc-page-header">
+    <div>
+        <h2 class="fc-page-title">Panel Financiero</h2>
+        <p class="fc-page-subtitle">
+            Sesión iniciada como <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'crear_transaccion' %}" class="btn btn-primary">+ Nuevo Movimiento</a>
+        <a href="{% url 'crear_presupuesto' %}" class="btn btn-outline-primary">+ Nuevo Presupuesto</a>
+    </div>
+</div>
+
+<!-- KPIs -->
+<section class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card">
+            <div class="fc-kpi-label">Saldo Consolidado</div>
+            <div class="fc-kpi-value mt-1" style="color: var(--fc-emerald);">${{ saldo_total|intcomma }}</div>
+            <small class="text-muted">{{ total_cuentas }} cuentas activas</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card">
+            <div class="fc-kpi-label">Ingresos Completados</div>
+            <div class="fc-kpi-value text-success mt-1">${{ total_ingresos|intcomma }}</div>
+            <small class="text-muted">Acumulado vigente</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card">
+            <div class="fc-kpi-label">Gastos Completados</div>
+            <div class="fc-kpi-value text-danger mt-1">${{ total_gastos|intcomma }}</div>
+            <small class="text-muted">Acumulado vigente</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="fc-kpi-card">
+            <div class="fc-kpi-label">Balance Neto</div>
+            <div class="fc-kpi-value mt-1 {% if balance_neto >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                ${{ balance_neto|intcomma }}
+            </div>
+            <small class="text-muted">{{ total_presupuestos }} presupuestos activos</small>
+        </div>
+    </div>
+</section>
+
+<!-- Presupuestos + Indicadores -->
+<section class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="fc-card h-100">
+            <div class="fc-card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold" style="color: var(--fc-navy);">Seguimiento de Presupuestos</h6>
+                <a href="{% url 'listado_presupuestos' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            </div>
+            <div class="card-body p-3">
+                {% for p in presupuestos_recientes %}
+                <div class="mb-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div>
+                            <span class="fw-semibold">{{ p.nombre }}</span>
+                            <small class="text-muted d-block">{{ p.usuario.nombre }} &middot; {{ p.categoria.nombre }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fc-money small">${{ p.monto_ejecutado|intcomma }} / ${{ p.monto_limite|intcomma }}</span>
+                            <span class="badge {% if p.porcentaje_ejecucion >= 100 %}badge-soft-danger{% elif p.porcentaje_ejecucion >= 80 %}badge-soft-warning{% else %}badge-soft-success{% endif %} ms-1">
+                                {{ p.porcentaje_ejecucion }}%
+                            </span>
+                        </div>
+                    </div>
+                    <div class="progress" style="height: 7px;">
+                        <div class="progress-bar {% if p.porcentaje_ejecucion >= 100 %}bg-danger{% elif p.porcentaje_ejecucion >= 80 %}bg-warning{% else %}bg-success{% endif %}"
+                             style="width: {% if p.porcentaje_ejecucion > 100 %}100{% else %}{{ p.porcentaje_ejecucion|stringformat:'f' }}{% endif %}%;"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-4 mb-0">No hay presupuestos registrados.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="fc-card h-100">
+            <div class="fc-card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold" style="color: var(--fc-navy);">Indicadores Recientes</h6>
+                <a href="{% url 'listado_indicadores' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            </div>
+            <div class="card-body p-3">
+                {% for ind in indicadores_recientes %}
+                <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                    <div>
+                        <div class="fw-semibold">{{ ind.usuario.nombre }}</div>
+                        <small class="text-muted">Período {{ ind.periodo }} &middot; Uso: {{ ind.porcentaje_uso_presupuesto }}%</small>
+                    </div>
+                    <span class="badge {% if ind.tendencia == 'POSITIVA' %}badge-soft-success{% elif ind.tendencia == 'ESTABLE' %}badge-soft-info{% elif ind.tendencia == 'ALERTA' %}badge-soft-warning{% else %}badge-soft-danger{% endif %}">
+                        {{ ind.get_tendencia_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-4 mb-0">No hay indicadores registrados.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Áreas de gestión -->
+<section>
+    <h5 class="fw-bold mb-3" style="color: var(--fc-navy);">Acceso Rápido a Módulos</h5>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        {% for modulo in resumen_modulos %}
+        <div class="col">
+            <div class="fc-module-card p-3 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge badge-soft-secondary">{{ modulo.grupo }}</span>
+                    <span class="badge bg-primary rounded-pill">{{ modulo.cantidad }} reg.</span>
+                </div>
+                <h6 class="fw-bold mb-1" style="color: var(--fc-navy);">{{ modulo.titulo }}</h6>
+                <p class="text-muted small mb-3 flex-grow-1">{{ modulo.descripcion }}</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a href="{% url modulo.url_lista %}" class="btn btn-sm btn-outline-primary flex-fill">Ver listado</a>
+                    <a href="{% url modulo.url_crear %}" class="btn btn-sm btn-primary flex-fill">+ Nuevo</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

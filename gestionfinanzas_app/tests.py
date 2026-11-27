@@ -1,4 +1,5 @@
 from datetime import date
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -7,6 +8,11 @@ from . import models as mod
 
 class FinanzasCRUDTestCase(TestCase):
     def setUp(self):
+        self.auth_user = User.objects.create_user(
+            username='tester',
+            email='tester@finanzascentral.cl',
+            password='ClavePrueba2026!',
+        )
         self.perfil = mod.PerfilAcceso.objects.create(
             codigo='PERF-TEST',
             nombre='Perfil Prueba',
@@ -83,6 +89,7 @@ class FinanzasCRUDTestCase(TestCase):
             self.assertContains(resp, 'FinanzasCentral')
 
     def test_listados_y_detalles_todas_entidades(self):
+        self.client.force_login(self.auth_user)
         rutas = [
             ('listado_perfiles', 'detalle_perfil', self.perfil.pk),
             ('listado_tipos_cuenta', 'detalle_tipo_cuenta', self.tipo_cuenta.pk),
@@ -99,6 +106,8 @@ class FinanzasCRUDTestCase(TestCase):
             self.assertEqual(self.client.get(reverse(detalle_url, args=[pk])).status_code, 200)
 
     def test_api_rest_acumulativa(self):
+        self.assertEqual(self.client.get('/gestionfinanzas_app/transacciones/').status_code, 403)
+        self.client.force_login(self.auth_user)
         endpoints = [
             '/gestionfinanzas_app/',
             '/gestionfinanzas_app/perfiles-acceso/',

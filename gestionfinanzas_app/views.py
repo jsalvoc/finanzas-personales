@@ -1,20 +1,22 @@
 from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Sum
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 from rest_framework import viewsets
+from rest_framework.authentication import BasicAuthentication, SessionAuthentication
+from rest_framework.permissions import IsAuthenticated
 
 from . import forms
 from . import models as mod
 from . import serializer as ser
 
 
-# ==============================================================================
-# Vistas basadas en función (FBV) - Página pública de inicio y error 404
-# ==============================================================================
-def index(request):
+def _obtener_contexto_financiero():
     saldo_total = (
         mod.Cuenta.objects.filter(habilitado=True).aggregate(total=Sum('saldo_actual'))['total'] or 0
     )
@@ -108,10 +110,8 @@ def index(request):
         },
     ]
 
-    contexto = {
+    return {
         'plataforma': 'FinanzasCentral',
-        'version': '3.0',
-        'estado': 'Operativo',
         'saldo_total': saldo_total,
         'total_ingresos': total_ingresos,
         'total_gastos': total_gastos,
@@ -124,7 +124,42 @@ def index(request):
         'resumen_modulos': resumen_modulos,
     }
 
+
+# ==============================================================================
+# Vistas basadas en función (FBV) - Portada pública, Dashboard protegido, Registro y 404
+# ==============================================================================
+def index(request):
+    contexto = _obtener_contexto_financiero()
     return render(request, 'index.html', contexto)
+
+
+@login_required
+def dashboard(request):
+    request.session['ultima_visita_panel'] = True
+    contexto = _obtener_contexto_financiero()
+    contexto['presupuestos_recientes'] = (
+        mod.Presupuesto.objects.select_related('usuario', 'categoria').order_by('-id')[:4]
+    )
+    contexto['indicadores_recientes'] = (
+        mod.IndicadorGestion.objects.select_related('usuario').order_by('-periodo', '-id')[:4]
+    )
+    return render(request, 'dashboard.html', contexto)
+
+
+def registro(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    if request.method == 'POST':
+        form = forms.RegistroUsuarioForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f'¡Bienvenido a FinanzasCentral, {user.username}! Tu cuenta fue creada correctamente.')
+            return redirect('dashboard')
+        messages.error(request, 'No fue posible completar el registro. Revisa los errores indicados en el formulario.')
+    else:
+        form = forms.RegistroUsuarioForm()
+    return render(request, 'registration/registro.html', {'form': form})
 
 
 def error_404(request, exception):
@@ -135,7 +170,7 @@ def error_404(request, exception):
 
 
 # ==============================================================================
-# Mixin auxiliar para mensajes en DeleteView
+# Mixins auxiliares
 # ==============================================================================
 class DeleteSuccessMessageMixin:
     success_message = 'Registro eliminado correctamente.'
@@ -145,69 +180,75 @@ class DeleteSuccessMessageMixin:
         return super().form_valid(form)
 
 
+class ProtectedModelViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
+
+
 # ==============================================================================
-# API REST (DRF) - ModelViewSet para CRUD REST completo (Evaluación 2 acumulativa)
+# API REST (DRF) - ModelViewSet protegidos para CRUD REST completo
 # ==============================================================================
-class PerfilAccesoViewSet(viewsets.ModelViewSet):
+class PerfilAccesoViewSet(ProtectedModelViewSet):
     queryset = mod.PerfilAcceso.objects.all()
     serializer_class = ser.PerfilAccesoSerializer
 
 
-class TipoCuentaViewSet(viewsets.ModelViewSet):
+class TipoCuentaViewSet(ProtectedModelViewSet):
     queryset = mod.TipoCuenta.objects.all()
     serializer_class = ser.TipoCuentaSerializer
 
 
-class UsuarioViewSet(viewsets.ModelViewSet):
+class UsuarioViewSet(ProtectedModelViewSet):
     queryset = mod.Usuario.objects.all()
     serializer_class = ser.UsuarioSerializer
 
 
-class CategoriaViewSet(viewsets.ModelViewSet):
+class CategoriaViewSet(ProtectedModelViewSet):
     queryset = mod.Categoria.objects.all()
     serializer_class = ser.CategoriaSerializer
 
 
-class CuentaViewSet(viewsets.ModelViewSet):
+class CuentaViewSet(ProtectedModelViewSet):
     queryset = mod.Cuenta.objects.all()
     serializer_class = ser.CuentaSerializer
 
 
-class PresupuestoViewSet(viewsets.ModelViewSet):
+class PresupuestoViewSet(ProtectedModelViewSet):
     queryset = mod.Presupuesto.objects.all()
     serializer_class = ser.PresupuestoSerializer
 
 
-class TransaccionViewSet(viewsets.ModelViewSet):
+class TransaccionViewSet(ProtectedModelViewSet):
     queryset = mod.Transaccion.objects.all()
     serializer_class = ser.TransaccionSerializer
 
 
-class HistorialAuditoriaViewSet(viewsets.ModelViewSet):
+class HistorialAuditoriaViewSet(ProtectedModelViewSet):
     queryset = mod.HistorialAuditoria.objects.all()
     serializer_class = ser.HistorialAuditoriaSerializer
 
 
-class IndicadorGestionViewSet(viewsets.ModelViewSet):
+class IndicadorGestionViewSet(ProtectedModelViewSet):
     queryset = mod.IndicadorGestion.objects.all()
     serializer_class = ser.IndicadorGestionSerializer
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 1. PerfilAcceso
+# CRUD Web con CBV nativas de Django (protegidas con LoginRequiredMixin)
+# 1. PerfilAcceso
 # ==============================================================================
-class PerfilAccesoListView(ListView):
+class PerfilAccesoListView(LoginRequiredMixin, ListView):
     model = mod.PerfilAcceso
     template_name = 'gestionfinanzas_app/perfil_acceso/listado_perfiles.html'
     ordering = ['-id']
 
 
-class PerfilAccesoDetailView(DetailView):
+class PerfilAccesoDetailView(LoginRequiredMixin, DetailView):
     model = mod.PerfilAcceso
     template_name = 'gestionfinanzas_app/perfil_acceso/detalle_perfil.html'
 
 
-class PerfilAccesoCreateView(SuccessMessageMixin, CreateView):
+class PerfilAccesoCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.PerfilAcceso
     form_class = forms.PerfilAccesoForm
     template_name = 'gestionfinanzas_app/perfil_acceso/formulario_perfil.html'
@@ -216,7 +257,7 @@ class PerfilAccesoCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nuevo Perfil de Acceso', 'texto_boton': 'Guardar Perfil'}
 
 
-class PerfilAccesoUpdateView(SuccessMessageMixin, UpdateView):
+class PerfilAccesoUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.PerfilAcceso
     form_class = forms.PerfilAccesoForm
     template_name = 'gestionfinanzas_app/perfil_acceso/formulario_perfil.html'
@@ -225,7 +266,7 @@ class PerfilAccesoUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Perfil de Acceso', 'texto_boton': 'Guardar Cambios'}
 
 
-class PerfilAccesoDeshabilitarView(SuccessMessageMixin, UpdateView):
+class PerfilAccesoDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.PerfilAcceso
     form_class = forms.DeshabilitarPerfilAccesoForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -234,7 +275,7 @@ class PerfilAccesoDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Perfil de Acceso', 'url_volver': 'listado_perfiles'}
 
 
-class PerfilAccesoDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class PerfilAccesoDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.PerfilAcceso
     template_name = 'gestionfinanzas_app/perfil_acceso/eliminar_perfil.html'
     success_url = reverse_lazy('listado_perfiles')
@@ -242,20 +283,20 @@ class PerfilAccesoDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 2. TipoCuenta
+# 2. TipoCuenta
 # ==============================================================================
-class TipoCuentaListView(ListView):
+class TipoCuentaListView(LoginRequiredMixin, ListView):
     model = mod.TipoCuenta
     template_name = 'gestionfinanzas_app/tipo_cuenta/listado_tipos_cuenta.html'
     ordering = ['-id']
 
 
-class TipoCuentaDetailView(DetailView):
+class TipoCuentaDetailView(LoginRequiredMixin, DetailView):
     model = mod.TipoCuenta
     template_name = 'gestionfinanzas_app/tipo_cuenta/detalle_tipo_cuenta.html'
 
 
-class TipoCuentaCreateView(SuccessMessageMixin, CreateView):
+class TipoCuentaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.TipoCuenta
     form_class = forms.TipoCuentaForm
     template_name = 'gestionfinanzas_app/tipo_cuenta/formulario_tipo_cuenta.html'
@@ -264,7 +305,7 @@ class TipoCuentaCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nuevo Tipo de Cuenta', 'texto_boton': 'Guardar Tipo de Cuenta'}
 
 
-class TipoCuentaUpdateView(SuccessMessageMixin, UpdateView):
+class TipoCuentaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.TipoCuenta
     form_class = forms.TipoCuentaForm
     template_name = 'gestionfinanzas_app/tipo_cuenta/formulario_tipo_cuenta.html'
@@ -273,7 +314,7 @@ class TipoCuentaUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Tipo de Cuenta', 'texto_boton': 'Guardar Cambios'}
 
 
-class TipoCuentaDeshabilitarView(SuccessMessageMixin, UpdateView):
+class TipoCuentaDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.TipoCuenta
     form_class = forms.DeshabilitarTipoCuentaForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -282,7 +323,7 @@ class TipoCuentaDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Tipo de Cuenta', 'url_volver': 'listado_tipos_cuenta'}
 
 
-class TipoCuentaDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class TipoCuentaDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.TipoCuenta
     template_name = 'gestionfinanzas_app/tipo_cuenta/eliminar_tipo_cuenta.html'
     success_url = reverse_lazy('listado_tipos_cuenta')
@@ -290,9 +331,9 @@ class TipoCuentaDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 3. Usuario
+# 3. Usuario
 # ==============================================================================
-class UsuarioListView(ListView):
+class UsuarioListView(LoginRequiredMixin, ListView):
     model = mod.Usuario
     template_name = 'gestionfinanzas_app/usuario/listado_usuarios.html'
 
@@ -300,7 +341,7 @@ class UsuarioListView(ListView):
         return mod.Usuario.objects.select_related('perfil').order_by('-id')
 
 
-class UsuarioDetailView(DetailView):
+class UsuarioDetailView(LoginRequiredMixin, DetailView):
     model = mod.Usuario
     template_name = 'gestionfinanzas_app/usuario/detalle_usuario.html'
 
@@ -308,7 +349,7 @@ class UsuarioDetailView(DetailView):
         return mod.Usuario.objects.select_related('perfil')
 
 
-class UsuarioCreateView(SuccessMessageMixin, CreateView):
+class UsuarioCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.Usuario
     form_class = forms.UsuarioForm
     template_name = 'gestionfinanzas_app/usuario/formulario_usuario.html'
@@ -317,7 +358,7 @@ class UsuarioCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nuevo Usuario', 'texto_boton': 'Guardar Usuario'}
 
 
-class UsuarioUpdateView(SuccessMessageMixin, UpdateView):
+class UsuarioUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Usuario
     form_class = forms.UsuarioForm
     template_name = 'gestionfinanzas_app/usuario/formulario_usuario.html'
@@ -326,7 +367,7 @@ class UsuarioUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Usuario', 'texto_boton': 'Guardar Cambios'}
 
 
-class UsuarioDeshabilitarView(SuccessMessageMixin, UpdateView):
+class UsuarioDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Usuario
     form_class = forms.DeshabilitarUsuarioForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -335,7 +376,7 @@ class UsuarioDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Usuario', 'url_volver': 'listado_usuarios'}
 
 
-class UsuarioDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class UsuarioDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.Usuario
     template_name = 'gestionfinanzas_app/usuario/eliminar_usuario.html'
     success_url = reverse_lazy('listado_usuarios')
@@ -343,20 +384,20 @@ class UsuarioDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 4. Categoria
+# 4. Categoria
 # ==============================================================================
-class CategoriaListView(ListView):
+class CategoriaListView(LoginRequiredMixin, ListView):
     model = mod.Categoria
     template_name = 'gestionfinanzas_app/categoria/listado_categorias.html'
     ordering = ['-id']
 
 
-class CategoriaDetailView(DetailView):
+class CategoriaDetailView(LoginRequiredMixin, DetailView):
     model = mod.Categoria
     template_name = 'gestionfinanzas_app/categoria/detalle_categoria.html'
 
 
-class CategoriaCreateView(SuccessMessageMixin, CreateView):
+class CategoriaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.Categoria
     form_class = forms.CategoriaForm
     template_name = 'gestionfinanzas_app/categoria/formulario_categoria.html'
@@ -365,7 +406,7 @@ class CategoriaCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nueva Categoría', 'texto_boton': 'Guardar Categoría'}
 
 
-class CategoriaUpdateView(SuccessMessageMixin, UpdateView):
+class CategoriaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Categoria
     form_class = forms.CategoriaForm
     template_name = 'gestionfinanzas_app/categoria/formulario_categoria.html'
@@ -374,7 +415,7 @@ class CategoriaUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Categoría', 'texto_boton': 'Guardar Cambios'}
 
 
-class CategoriaDeshabilitarView(SuccessMessageMixin, UpdateView):
+class CategoriaDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Categoria
     form_class = forms.DeshabilitarCategoriaForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -383,7 +424,7 @@ class CategoriaDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Categoría', 'url_volver': 'listado_categorias'}
 
 
-class CategoriaDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class CategoriaDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.Categoria
     template_name = 'gestionfinanzas_app/categoria/eliminar_categoria.html'
     success_url = reverse_lazy('listado_categorias')
@@ -391,9 +432,9 @@ class CategoriaDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 5. Cuenta
+# 5. Cuenta
 # ==============================================================================
-class CuentaListView(ListView):
+class CuentaListView(LoginRequiredMixin, ListView):
     model = mod.Cuenta
     template_name = 'gestionfinanzas_app/cuenta/listado_cuentas.html'
 
@@ -401,7 +442,7 @@ class CuentaListView(ListView):
         return mod.Cuenta.objects.select_related('usuario', 'tipo_cuenta').order_by('-id')
 
 
-class CuentaDetailView(DetailView):
+class CuentaDetailView(LoginRequiredMixin, DetailView):
     model = mod.Cuenta
     template_name = 'gestionfinanzas_app/cuenta/detalle_cuenta.html'
 
@@ -409,7 +450,7 @@ class CuentaDetailView(DetailView):
         return mod.Cuenta.objects.select_related('usuario', 'tipo_cuenta')
 
 
-class CuentaCreateView(SuccessMessageMixin, CreateView):
+class CuentaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.Cuenta
     form_class = forms.CuentaForm
     template_name = 'gestionfinanzas_app/cuenta/formulario_cuenta.html'
@@ -418,7 +459,7 @@ class CuentaCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nueva Cuenta Financiera', 'texto_boton': 'Guardar Cuenta'}
 
 
-class CuentaUpdateView(SuccessMessageMixin, UpdateView):
+class CuentaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Cuenta
     form_class = forms.CuentaForm
     template_name = 'gestionfinanzas_app/cuenta/formulario_cuenta.html'
@@ -427,7 +468,7 @@ class CuentaUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Cuenta Financiera', 'texto_boton': 'Guardar Cambios'}
 
 
-class CuentaDeshabilitarView(SuccessMessageMixin, UpdateView):
+class CuentaDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Cuenta
     form_class = forms.DeshabilitarCuentaForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -436,7 +477,7 @@ class CuentaDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Cuenta Financiera', 'url_volver': 'listado_cuentas'}
 
 
-class CuentaDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class CuentaDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.Cuenta
     template_name = 'gestionfinanzas_app/cuenta/eliminar_cuenta.html'
     success_url = reverse_lazy('listado_cuentas')
@@ -444,9 +485,9 @@ class CuentaDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 6. Presupuesto
+# 6. Presupuesto
 # ==============================================================================
-class PresupuestoListView(ListView):
+class PresupuestoListView(LoginRequiredMixin, ListView):
     model = mod.Presupuesto
     template_name = 'gestionfinanzas_app/presupuesto/listado_presupuestos.html'
 
@@ -454,7 +495,7 @@ class PresupuestoListView(ListView):
         return mod.Presupuesto.objects.select_related('usuario', 'categoria').order_by('-id')
 
 
-class PresupuestoDetailView(DetailView):
+class PresupuestoDetailView(LoginRequiredMixin, DetailView):
     model = mod.Presupuesto
     template_name = 'gestionfinanzas_app/presupuesto/detalle_presupuesto.html'
 
@@ -462,7 +503,7 @@ class PresupuestoDetailView(DetailView):
         return mod.Presupuesto.objects.select_related('usuario', 'categoria')
 
 
-class PresupuestoCreateView(SuccessMessageMixin, CreateView):
+class PresupuestoCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.Presupuesto
     form_class = forms.PresupuestoForm
     template_name = 'gestionfinanzas_app/presupuesto/formulario_presupuesto.html'
@@ -471,7 +512,7 @@ class PresupuestoCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nuevo Presupuesto', 'texto_boton': 'Guardar Presupuesto'}
 
 
-class PresupuestoUpdateView(SuccessMessageMixin, UpdateView):
+class PresupuestoUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Presupuesto
     form_class = forms.PresupuestoForm
     template_name = 'gestionfinanzas_app/presupuesto/formulario_presupuesto.html'
@@ -480,7 +521,7 @@ class PresupuestoUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Presupuesto', 'texto_boton': 'Guardar Cambios'}
 
 
-class PresupuestoDeshabilitarView(SuccessMessageMixin, UpdateView):
+class PresupuestoDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Presupuesto
     form_class = forms.DeshabilitarPresupuestoForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -489,7 +530,7 @@ class PresupuestoDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Presupuesto', 'url_volver': 'listado_presupuestos'}
 
 
-class PresupuestoDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class PresupuestoDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.Presupuesto
     template_name = 'gestionfinanzas_app/presupuesto/eliminar_presupuesto.html'
     success_url = reverse_lazy('listado_presupuestos')
@@ -497,9 +538,9 @@ class PresupuestoDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 7. Transaccion
+# 7. Transaccion
 # ==============================================================================
-class TransaccionListView(ListView):
+class TransaccionListView(LoginRequiredMixin, ListView):
     model = mod.Transaccion
     template_name = 'gestionfinanzas_app/transaccion/listado_transacciones.html'
 
@@ -507,7 +548,7 @@ class TransaccionListView(ListView):
         return mod.Transaccion.objects.select_related('cuenta', 'cuenta__usuario', 'categoria').order_by('-fecha', '-id')
 
 
-class TransaccionDetailView(DetailView):
+class TransaccionDetailView(LoginRequiredMixin, DetailView):
     model = mod.Transaccion
     template_name = 'gestionfinanzas_app/transaccion/detalle_transaccion.html'
 
@@ -515,7 +556,7 @@ class TransaccionDetailView(DetailView):
         return mod.Transaccion.objects.select_related('cuenta', 'cuenta__usuario', 'categoria')
 
 
-class TransaccionCreateView(SuccessMessageMixin, CreateView):
+class TransaccionCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.Transaccion
     form_class = forms.TransaccionForm
     template_name = 'gestionfinanzas_app/transaccion/formulario_transaccion.html'
@@ -524,7 +565,7 @@ class TransaccionCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nueva Transacción', 'texto_boton': 'Guardar Transacción'}
 
 
-class TransaccionUpdateView(SuccessMessageMixin, UpdateView):
+class TransaccionUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Transaccion
     form_class = forms.TransaccionForm
     template_name = 'gestionfinanzas_app/transaccion/formulario_transaccion.html'
@@ -533,7 +574,7 @@ class TransaccionUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Transacción', 'texto_boton': 'Guardar Cambios'}
 
 
-class TransaccionDeshabilitarView(SuccessMessageMixin, UpdateView):
+class TransaccionDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.Transaccion
     form_class = forms.DeshabilitarTransaccionForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -542,7 +583,7 @@ class TransaccionDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Transacción', 'url_volver': 'listado_transacciones'}
 
 
-class TransaccionDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class TransaccionDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.Transaccion
     template_name = 'gestionfinanzas_app/transaccion/eliminar_transaccion.html'
     success_url = reverse_lazy('listado_transacciones')
@@ -550,9 +591,9 @@ class TransaccionDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 8. HistorialAuditoria
+# 8. HistorialAuditoria
 # ==============================================================================
-class HistorialAuditoriaListView(ListView):
+class HistorialAuditoriaListView(LoginRequiredMixin, ListView):
     model = mod.HistorialAuditoria
     template_name = 'gestionfinanzas_app/historial_auditoria/listado_auditorias.html'
 
@@ -560,7 +601,7 @@ class HistorialAuditoriaListView(ListView):
         return mod.HistorialAuditoria.objects.select_related('transaccion', 'usuario_responsable').order_by('-fecha_cambio', '-id')
 
 
-class HistorialAuditoriaDetailView(DetailView):
+class HistorialAuditoriaDetailView(LoginRequiredMixin, DetailView):
     model = mod.HistorialAuditoria
     template_name = 'gestionfinanzas_app/historial_auditoria/detalle_auditoria.html'
 
@@ -568,7 +609,7 @@ class HistorialAuditoriaDetailView(DetailView):
         return mod.HistorialAuditoria.objects.select_related('transaccion', 'usuario_responsable')
 
 
-class HistorialAuditoriaCreateView(SuccessMessageMixin, CreateView):
+class HistorialAuditoriaCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.HistorialAuditoria
     form_class = forms.HistorialAuditoriaForm
     template_name = 'gestionfinanzas_app/historial_auditoria/formulario_auditoria.html'
@@ -577,7 +618,7 @@ class HistorialAuditoriaCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nuevo Registro de Auditoría', 'texto_boton': 'Guardar Auditoría'}
 
 
-class HistorialAuditoriaUpdateView(SuccessMessageMixin, UpdateView):
+class HistorialAuditoriaUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.HistorialAuditoria
     form_class = forms.HistorialAuditoriaForm
     template_name = 'gestionfinanzas_app/historial_auditoria/formulario_auditoria.html'
@@ -586,7 +627,7 @@ class HistorialAuditoriaUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Registro de Auditoría', 'texto_boton': 'Guardar Cambios'}
 
 
-class HistorialAuditoriaDeshabilitarView(SuccessMessageMixin, UpdateView):
+class HistorialAuditoriaDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.HistorialAuditoria
     form_class = forms.DeshabilitarHistorialAuditoriaForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -595,7 +636,7 @@ class HistorialAuditoriaDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Registro de Auditoría', 'url_volver': 'listado_auditorias'}
 
 
-class HistorialAuditoriaDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class HistorialAuditoriaDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.HistorialAuditoria
     template_name = 'gestionfinanzas_app/historial_auditoria/eliminar_auditoria.html'
     success_url = reverse_lazy('listado_auditorias')
@@ -603,9 +644,9 @@ class HistorialAuditoriaDeleteView(DeleteSuccessMessageMixin, DeleteView):
 
 
 # ==============================================================================
-# CRUD Web con CBV nativas de Django - 9. IndicadorGestion
+# 9. IndicadorGestion
 # ==============================================================================
-class IndicadorGestionListView(ListView):
+class IndicadorGestionListView(LoginRequiredMixin, ListView):
     model = mod.IndicadorGestion
     template_name = 'gestionfinanzas_app/indicador_gestion/listado_indicadores.html'
 
@@ -613,7 +654,7 @@ class IndicadorGestionListView(ListView):
         return mod.IndicadorGestion.objects.select_related('usuario').order_by('-periodo', '-id')
 
 
-class IndicadorGestionDetailView(DetailView):
+class IndicadorGestionDetailView(LoginRequiredMixin, DetailView):
     model = mod.IndicadorGestion
     template_name = 'gestionfinanzas_app/indicador_gestion/detalle_indicador.html'
 
@@ -621,7 +662,7 @@ class IndicadorGestionDetailView(DetailView):
         return mod.IndicadorGestion.objects.select_related('usuario')
 
 
-class IndicadorGestionCreateView(SuccessMessageMixin, CreateView):
+class IndicadorGestionCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = mod.IndicadorGestion
     form_class = forms.IndicadorGestionForm
     template_name = 'gestionfinanzas_app/indicador_gestion/formulario_indicador.html'
@@ -630,7 +671,7 @@ class IndicadorGestionCreateView(SuccessMessageMixin, CreateView):
     extra_context = {'titulo_formulario': 'Nuevo Indicador de Gestión', 'texto_boton': 'Guardar Indicador'}
 
 
-class IndicadorGestionUpdateView(SuccessMessageMixin, UpdateView):
+class IndicadorGestionUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.IndicadorGestion
     form_class = forms.IndicadorGestionForm
     template_name = 'gestionfinanzas_app/indicador_gestion/formulario_indicador.html'
@@ -639,7 +680,7 @@ class IndicadorGestionUpdateView(SuccessMessageMixin, UpdateView):
     extra_context = {'titulo_formulario': 'Editar Indicador de Gestión', 'texto_boton': 'Guardar Cambios'}
 
 
-class IndicadorGestionDeshabilitarView(SuccessMessageMixin, UpdateView):
+class IndicadorGestionDeshabilitarView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = mod.IndicadorGestion
     form_class = forms.DeshabilitarIndicadorGestionForm
     template_name = 'gestionfinanzas_app/comunes/deshabilitar_registro.html'
@@ -648,7 +689,7 @@ class IndicadorGestionDeshabilitarView(SuccessMessageMixin, UpdateView):
     extra_context = {'entidad_nombre': 'Indicador de Gestión', 'url_volver': 'listado_indicadores'}
 
 
-class IndicadorGestionDeleteView(DeleteSuccessMessageMixin, DeleteView):
+class IndicadorGestionDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = mod.IndicadorGestion
     template_name = 'gestionfinanzas_app/indicador_gestion/eliminar_indicador.html'
     success_url = reverse_lazy('listado_indicadores')

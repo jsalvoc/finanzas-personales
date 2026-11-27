@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión | FinanzasCentral{% endblock %}
+
+{% block content %}
+<div class="fc-card mx-auto my-4" style="max-width: 460px;">
+    <div class="fc-card-header text-center py-4">
+        <h3 class="fw-bold mb-1" style="color: var(--fc-navy);">Iniciar Sesión</h3>
+        <p class="text-muted small mb-0">Accede a tu panel de control y gestión financiera</p>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" action="{% url 'login' %}" novalidate>
+            {% csrf_token %}
+            {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            {% if form.errors %}
+            <div class="alert alert-danger small">
+                Tu nombre de usuario y contraseña no coinciden. Inténtalo nuevamente.
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label for="{{ form.username.id_for_label }}" class="fc-form-label">Nombre de Usuario</label>
+                {{ form.username }}
+            </div>
+
+            <div class="mb-4">
+                <label for="{{ form.password.id_for_label }}" class="fc-form-label">Contraseña</label>
+                {{ form.password }}
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Ingresar</button>
+        </form>
+
+        <div class="text-center border-top pt-3 mt-4 small">
+            <span class="text-muted">¿Aún no tienes cuenta?</span>
+            <a href="{% url 'registro' %}" class="fw-semibold text-decoration-none ms-1">Crear cuenta</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
