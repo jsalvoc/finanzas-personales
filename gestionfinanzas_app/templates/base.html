@@ -38,50 +38,76 @@
                            href="{% url 'dashboard' %}">Panel</a>
                     </li>
 
+                    {% if perms.gestionfinanzas_app.view_cuenta or perms.gestionfinanzas_app.view_transaccion or perms.gestionfinanzas_app.view_presupuesto %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Operaciones
                         </a>
                         <ul class="dropdown-menu">
                             <li><h6 class="dropdown-header">Gestión Financiera</h6></li>
+                            {% if perms.gestionfinanzas_app.view_cuenta %}
                             <li><a class="dropdown-item" href="{% url 'listado_cuentas' %}">Cuentas Financieras</a></li>
+                            {% endif %}
+                            {% if perms.gestionfinanzas_app.view_transaccion %}
                             <li><a class="dropdown-item" href="{% url 'listado_transacciones' %}">Transacciones</a></li>
+                            {% endif %}
+                            {% if perms.gestionfinanzas_app.view_presupuesto %}
                             <li><a class="dropdown-item" href="{% url 'listado_presupuestos' %}">Presupuestos</a></li>
+                            {% endif %}
                         </ul>
                     </li>
+                    {% endif %}
 
+                    {% if perms.gestionfinanzas_app.view_categoria or perms.gestionfinanzas_app.view_tipocuenta %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Catálogos
                         </a>
                         <ul class="dropdown-menu">
                             <li><h6 class="dropdown-header">Clasificación Base</h6></li>
+                            {% if perms.gestionfinanzas_app.view_categoria %}
                             <li><a class="dropdown-item" href="{% url 'listado_categorias' %}">Categorías</a></li>
+                            {% endif %}
+                            {% if perms.gestionfinanzas_app.view_tipocuenta %}
                             <li><a class="dropdown-item" href="{% url 'listado_tipos_cuenta' %}">Tipos de Cuenta</a></li>
+                            {% endif %}
                         </ul>
                     </li>
+                    {% endif %}
 
+                    {% if perms.gestionfinanzas_app.view_usuario or perms.gestionfinanzas_app.view_perfilacceso %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Usuarios
                         </a>
                         <ul class="dropdown-menu">
                             <li><h6 class="dropdown-header">Actores y Seguridad</h6></li>
+                            {% if perms.gestionfinanzas_app.view_usuario %}
                             <li><a class="dropdown-item" href="{% url 'listado_usuarios' %}">Usuarios</a></li>
+                            {% endif %}
+                            {% if perms.gestionfinanzas_app.view_perfilacceso %}
                             <li><a class="dropdown-item" href="{% url 'listado_perfiles' %}">Perfiles de Acceso</a></li>
+                            {% endif %}
                         </ul>
                     </li>
+                    {% endif %}
 
+                    {% if perms.gestionfinanzas_app.view_historialauditoria or perms.gestionfinanzas_app.view_indicadorgestion %}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Auditoría y Análisis
                         </a>
                         <ul class="dropdown-menu">
                             <li><h6 class="dropdown-header">Seguimiento</h6></li>
+                            {% if perms.gestionfinanzas_app.view_historialauditoria %}
                             <li><a class="dropdown-item" href="{% url 'listado_auditorias' %}">Historial de Auditoría</a></li>
+                            {% endif %}
+                            {% if perms.gestionfinanzas_app.view_indicadorgestion %}
                             <li><a class="dropdown-item" href="{% url 'listado_indicadores' %}">Indicadores de Gestión</a></li>
+                            {% endif %}
                         </ul>
                     </li>
+                    {% endif %}
                     {% endif %}
                 </ul>
 
@@ -90,9 +116,11 @@
                         <span class="text-white-50 small d-none d-xl-inline">
                             Hola, <strong class="text-white">{{ request.user.username }}</strong>
                         </span>
+                        {% if perms.gestionfinanzas_app.add_transaccion %}
                         <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-success fw-semibold px-3">
                             + Movimiento
                         </a>
+                        {% endif %}
                         <form action="{% url 'logout' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-outline-light">Cerrar sesión</button>
@@ -143,6 +171,7 @@
     <script src="{% static 'js/datatables.js' %}"></script>
     <script src="{% static 'js/datatables_default.js' %}"></script>
     <script src="{% static 'js/gestionfinanzas_app/tablas.js' %}"></script>
+    <script src="{% static 'js/gestionfinanzas_app/validaciones.js' %}?v=3"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

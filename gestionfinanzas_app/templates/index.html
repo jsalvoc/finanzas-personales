@@ -23,7 +23,9 @@
                 {% if perms.gestionfinanzas_app.add_transaccion %}
                 <a href="{% url 'crear_transaccion' %}" class="btn btn-outline-primary px-4">Registrar Transacción</a>
                 {% endif %}
+                {% if perms.gestionfinanzas_app.view_cuenta %}
                 <a href="{% url 'listado_cuentas' %}" class="btn btn-outline-secondary px-4">Ver Cuentas</a>
+                {% endif %}
             </div>
         </div>
         <div class="col-lg-4">
@@ -182,7 +184,9 @@
                 <p class="text-muted small mb-3 flex-grow-1">{{ modulo.descripcion }}</p>
                 <div class="d-flex gap-2 mt-auto">
                     <a href="{% url modulo.url_lista %}" class="btn btn-sm btn-outline-primary flex-fill">Ver listado</a>
+                    {% if modulo.puede_crear %}
                     <a href="{% url modulo.url_crear %}" class="btn btn-sm btn-primary flex-fill">+ Nuevo</a>
+                    {% endif %}
                 </div>
             </div>
         </div>

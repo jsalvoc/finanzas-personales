@@ -18,7 +18,7 @@ from . import serializer as ser
 from .permissions import PermisoCRUDMixin, StrictDjangoModelPermissions
 
 
-def _obtener_contexto_financiero():
+def _obtener_contexto_financiero(user=None):
     saldo_total = (
         mod.Cuenta.objects.filter(habilitado=True).aggregate(total=Sum('saldo_actual'))['total'] or 0
     )
@@ -37,7 +37,7 @@ def _obtener_contexto_financiero():
         .order_by('-fecha', '-id')[:6]
     )
 
-    resumen_modulos = [
+    definicion_modulos = [
         {
             'titulo': 'Transacciones',
             'descripcion': 'Ingresos, gastos, transferencias y control de excepciones.',
@@ -45,6 +45,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_transacciones',
             'url_crear': 'crear_transaccion',
             'grupo': 'Operaciones',
+            'modelo': 'transaccion',
         },
         {
             'titulo': 'Cuentas Financieras',
@@ -53,6 +54,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_cuentas',
             'url_crear': 'crear_cuenta',
             'grupo': 'Operaciones',
+            'modelo': 'cuenta',
         },
         {
             'titulo': 'Presupuestos',
@@ -61,6 +63,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_presupuestos',
             'url_crear': 'crear_presupuesto',
             'grupo': 'Operaciones',
+            'modelo': 'presupuesto',
         },
         {
             'titulo': 'Categorías',
@@ -69,6 +72,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_categorias',
             'url_crear': 'crear_categoria',
             'grupo': 'Catálogos',
+            'modelo': 'categoria',
         },
         {
             'titulo': 'Tipos de Cuenta',
@@ -77,6 +81,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_tipos_cuenta',
             'url_crear': 'crear_tipo_cuenta',
             'grupo': 'Catálogos',
+            'modelo': 'tipocuenta',
         },
         {
             'titulo': 'Usuarios',
@@ -85,6 +90,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_usuarios',
             'url_crear': 'crear_usuario',
             'grupo': 'Seguridad',
+            'modelo': 'usuario',
         },
         {
             'titulo': 'Perfiles de Acceso',
@@ -93,6 +99,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_perfiles',
             'url_crear': 'crear_perfil',
             'grupo': 'Seguridad',
+            'modelo': 'perfilacceso',
         },
         {
             'titulo': 'Historial de Auditoría',
@@ -101,6 +108,7 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_auditorias',
             'url_crear': 'crear_auditoria',
             'grupo': 'Control',
+            'modelo': 'historialauditoria',
         },
         {
             'titulo': 'Indicadores de Gestión',
@@ -109,8 +117,19 @@ def _obtener_contexto_financiero():
             'url_lista': 'listado_indicadores',
             'url_crear': 'crear_indicador',
             'grupo': 'Control',
+            'modelo': 'indicadorgestion',
         },
     ]
+
+    resumen_modulos = []
+    for modulo in definicion_modulos:
+        modelo = modulo['modelo']
+        puede_ver = user.has_perm(f'gestionfinanzas_app.view_{modelo}') if user else True
+        puede_crear = user.has_perm(f'gestionfinanzas_app.add_{modelo}') if user else True
+        if puede_ver:
+            modulo['puede_ver'] = puede_ver
+            modulo['puede_crear'] = puede_crear
+            resumen_modulos.append(modulo)
 
     return {
         'plataforma': 'FinanzasCentral',
@@ -132,7 +151,7 @@ def _obtener_contexto_financiero():
 # ==============================================================================
 def index(request):
     if request.user.is_authenticated:
-        contexto = _obtener_contexto_financiero()
+        contexto = _obtener_contexto_financiero(request.user)
     else:
         contexto = {'plataforma': 'FinanzasCentral'}
     return render(request, 'index.html', contexto)
@@ -144,7 +163,7 @@ def dashboard(request):
     request.session['usuario_sesion'] = request.user.username
     request.session['visitas_panel'] = request.session.get('visitas_panel', 0) + 1
 
-    contexto = _obtener_contexto_financiero()
+    contexto = _obtener_contexto_financiero(request.user)
     contexto['presupuestos_recientes'] = (
         mod.Presupuesto.objects.select_related('usuario', 'categoria').order_by('-id')[:4]
     )
@@ -159,7 +178,7 @@ def dashboard(request):
 
 def registro(request):
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect('index')
     if request.method == 'POST':
         form = forms.RegistroUsuarioForm(request.POST)
         if form.is_valid():
@@ -172,7 +191,7 @@ def registro(request):
                 request,
                 f'¡Bienvenido a FinanzasCentral, {user.username}! Tu cuenta fue creada correctamente.',
             )
-            return redirect('dashboard')
+            return redirect('index')
         messages.error(
             request,
             'No fue posible completar el registro. Revisa los errores indicados en el formulario.',
