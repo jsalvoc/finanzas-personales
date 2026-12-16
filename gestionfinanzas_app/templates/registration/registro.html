@@ -3,13 +3,13 @@
 {% block title %}Crear Cuenta | FinanzasCentral{% endblock %}
 
 {% block content %}
-<div class="fc-card mx-auto my-4" style="max-width: 560px;">
+<div class="fc-card mx-auto my-4" style="max-width: 600px;">
     <div class="fc-card-header text-center py-4">
         <h3 class="fw-bold mb-1" style="color: var(--fc-navy);">Crear Cuenta</h3>
-        <p class="text-muted small mb-0">Regístrate para administrar tus cuentas, presupuestos y movimientos</p>
+        <p class="text-muted small mb-0">Regístrate para administrar tus cuentas, presupuestos y movimientos de forma segura</p>
     </div>
     <div class="card-body p-4">
-        <form method="post" novalidate>
+        <form method="post" novalidate id="form-registro">
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -20,6 +20,7 @@
                 <div class="col-12">
                     <label for="{{ form.username.id_for_label }}" class="fc-form-label">Nombre de Usuario *</label>
                     {{ form.username }}
+                    <div class="form-text small">Usa letras, números o los símbolos @ . + - _ (sin espacios).</div>
                     {% for error in form.username.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                 </div>
                 <div class="col-md-6">
@@ -35,15 +36,51 @@
                     {{ form.email }}
                     {% for error in form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                 </div>
+
                 <div class="col-md-6">
                     <label for="{{ form.password1.id_for_label }}" class="fc-form-label">Contraseña *</label>
-                    {{ form.password1 }}
-                    {% for error in form.password1.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    <div class="input-group">
+                        {{ form.password1 }}
+                        <button type="button" class="btn btn-outline-secondary btn-sm toggle-pass" data-target="{{ form.password1.id_for_label }}" tabindex="-1">Ver</button>
+                    </div>
+                    {% if form.password1.errors %}
+                    <ul class="text-danger small mt-2 mb-0 ps-3">
+                        {% for error in form.password1.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
                 </div>
+
                 <div class="col-md-6">
                     <label for="{{ form.password2.id_for_label }}" class="fc-form-label">Confirmar Contraseña *</label>
-                    {{ form.password2 }}
-                    {% for error in form.password2.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    <div class="input-group">
+                        {{ form.password2 }}
+                        <button type="button" class="btn btn-outline-secondary btn-sm toggle-pass" data-target="{{ form.password2.id_for_label }}" tabindex="-1">Ver</button>
+                    </div>
+                    <div id="match-feedback" class="small mt-1 d-none"></div>
+                    {% if form.password2.errors %}
+                    <ul class="text-danger small mt-2 mb-0 ps-3">
+                        {% for error in form.password2.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+
+                <!-- Checklist interactivo de requisitos de contraseña -->
+                <div class="col-12">
+                    <div class="bg-light border rounded p-3 small" id="password-checklist">
+                        <div class="fw-semibold mb-2" style="color: var(--fc-navy);">
+                            Requisitos obligatorios de la contraseña:
+                        </div>
+                        <ul class="list-unstyled mb-0 row g-1">
+                            <li class="col-sm-6 text-muted" id="req-len"><span class="req-icon me-1">&#9675;</span>Mínimo 8 caracteres</li>
+                            <li class="col-sm-6 text-muted" id="req-upper"><span class="req-icon me-1">&#9675;</span>Una letra mayúscula (A–Z)</li>
+                            <li class="col-sm-6 text-muted" id="req-lower"><span class="req-icon me-1">&#9675;</span>Una letra minúscula (a–z)</li>
+                            <li class="col-sm-6 text-muted" id="req-num"><span class="req-icon me-1">&#9675;</span>Un número (0–9)</li>
+                            <li class="col-12 text-muted" id="req-sym"><span class="req-icon me-1">&#9675;</span>Un símbolo especial (ej.: ! @ # $ % &amp; * ? _ -)</li>
+                        </ul>
+                        <div class="text-muted mt-2 pt-2 border-top" style="font-size: 0.78rem;">
+                            Evita contraseñas obvias o iguales a tu nombre de usuario/correo (ej.: <code>Finanzas2026!</code> es un buen formato).
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -56,4 +93,74 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const pass1 = document.getElementById('{{ form.password1.id_for_label }}');
+    const pass2 = document.getElementById('{{ form.password2.id_for_label }}');
+    const matchBox = document.getElementById('match-feedback');
+
+    const reglas = [
+        { id: 'req-len', test: (v) => v.length >= 8 },
+        { id: 'req-upper', test: (v) => /[A-Z]/.test(v) },
+        { id: 'req-lower', test: (v) => /[a-z]/.test(v) },
+        { id: 'req-num', test: (v) => /\d/.test(v) },
+        { id: 'req-sym', test: (v) => /[^A-Za-z0-9\s]/.test(v) }
+    ];
+
+    function actualizarChecklist() {
+        const val = pass1.value || '';
+        reglas.forEach((r) => {
+            const el = document.getElementById(r.id);
+            const icon = el.querySelector('.req-icon');
+            if (!val) {
+                el.classList.remove('text-success', 'text-danger', 'fw-semibold');
+                el.classList.add('text-muted');
+                icon.innerHTML = '&#9675;';
+            } else if (r.test(val)) {
+                el.classList.remove('text-muted', 'text-danger');
+                el.classList.add('text-success', 'fw-semibold');
+                icon.innerHTML = '&#10003;';
+            } else {
+                el.classList.remove('text-muted', 'text-success', 'fw-semibold');
+                el.classList.add('text-danger');
+                icon.innerHTML = '&#10007;';
+            }
+        });
+        actualizarCoincidencia();
+    }
+
+    function actualizarCoincidencia() {
+        const v1 = pass1.value || '';
+        const v2 = pass2.value || '';
+        if (!v2) {
+            matchBox.classList.add('d-none');
+            return;
+        }
+        matchBox.classList.remove('d-none');
+        if (v1 === v2) {
+            matchBox.className = 'small mt-1 text-success fw-semibold';
+            matchBox.textContent = '✓ Las contraseñas coinciden';
+        } else {
+            matchBox.className = 'small mt-1 text-danger';
+            matchBox.textContent = '✗ Las contraseñas aún no coinciden';
+        }
+    }
+
+    if (pass1) pass1.addEventListener('input', actualizarChecklist);
+    if (pass2) pass2.addEventListener('input', actualizarCoincidencia);
+
+    document.querySelectorAll('.toggle-pass').forEach((btn) => {
+        btn.addEventListener('click', function () {
+            const input = document.getElementById(this.dataset.target);
+            if (!input) return;
+            const esOculto = input.type === 'password';
+            input.type = esOculto ? 'text' : 'password';
+            this.textContent = esOculto ? 'Ocultar' : 'Ver';
+        });
+    });
+});
+</script>
 {% endblock %}

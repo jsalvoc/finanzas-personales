@@ -28,7 +28,10 @@
 
             <div class="mb-4">
                 <label for="{{ form.password.id_for_label }}" class="fc-form-label">Contraseña</label>
-                {{ form.password }}
+                <div class="input-group">
+                    {{ form.password }}
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="toggle-login-pass" tabindex="-1">Ver</button>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Ingresar</button>
@@ -40,4 +43,20 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const btn = document.getElementById('toggle-login-pass');
+    const input = document.getElementById('{{ form.password.id_for_label }}');
+    if (btn && input) {
+        btn.addEventListener('click', function () {
+            const esOculto = input.type === 'password';
+            input.type = esOculto ? 'text' : 'password';
+            btn.textContent = esOculto ? 'Ocultar' : 'Ver';
+        });
+    }
+});
+</script>
 {% endblock %}

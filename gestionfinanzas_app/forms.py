@@ -56,16 +56,30 @@ class RegistroUsuarioForm(UserCreationForm):
         super().__init__(*args, **kwargs)
         self.fields['username'].widget.attrs.update({
             'class': 'form-control',
-            'placeholder': 'Elige un nombre de usuario',
+            'placeholder': 'Elige un nombre de usuario (sin espacios)',
+            'autocomplete': 'username',
         })
         self.fields['password1'].widget.attrs.update({
             'class': 'form-control',
-            'placeholder': 'Crea una contraseña segura',
+            'placeholder': 'Mín. 8 caracteres, Aa1!',
+            'autocomplete': 'new-password',
         })
         self.fields['password2'].widget.attrs.update({
             'class': 'form-control',
-            'placeholder': 'Repite la contraseña',
+            'placeholder': 'Repite la contraseña exacta',
+            'autocomplete': 'new-password',
         })
+        self.error_messages['password_mismatch'] = (
+            'Las contraseñas ingresadas no coinciden. Verifica ambos campos.'
+        )
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                'Ya existe una cuenta registrada con este correo electrónico.'
+            )
+        return email
 
 
 class PerfilAccesoForm(forms.ModelForm):
