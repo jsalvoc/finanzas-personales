@@ -4,8 +4,8 @@
         "pk": 1,
         "fields": {
             "codigo": "PERF-ADMIN",
-            "nombre": "Administrador Financiero",
-            "descripcion": "Control total de parámetros, auditoría y gestión de usuarios.",
+            "nombre": "Administrador",
+            "descripcion": "Control total de módulos, parámetros, auditoría y gestión de usuarios.",
             "nivel_permiso": "TOTAL",
             "habilitado": true,
             "created_at": "2026-10-16T09:00:00",
@@ -16,9 +16,9 @@
         "model": "gestionfinanzas_app.perfilacceso",
         "pk": 2,
         "fields": {
-            "codigo": "PERF-TITULAR",
-            "nombre": "Usuario Titular",
-            "descripcion": "Gestión de cuentas propias, presupuestos y registro diario de transacciones.",
+            "codigo": "PERF-OPERADOR",
+            "nombre": "Operador Financiero",
+            "descripcion": "Gestión operativa de cuentas, presupuestos, transacciones, catálogos e indicadores sin eliminación ni perfiles.",
             "nivel_permiso": "LECTURA_ESCRITURA",
             "habilitado": true,
             "created_at": "2026-10-16T09:00:00",
@@ -30,9 +30,22 @@
         "pk": 3,
         "fields": {
             "codigo": "PERF-AUDITOR",
-            "nombre": "Auditor y Analista",
-            "descripcion": "Revisión de historial de auditoría, situaciones excepcionales e indicadores.",
+            "nombre": "Auditor Solo Lectura",
+            "descripcion": "Revisión y seguimiento de transacciones, historial de auditoría e indicadores en modo solo lectura.",
             "nivel_permiso": "SOLO_LECTURA",
+            "habilitado": true,
+            "created_at": "2026-10-16T09:00:00",
+            "updated_at": "2026-10-16T09:00:00"
+        }
+    },
+    {
+        "model": "gestionfinanzas_app.perfilacceso",
+        "pk": 4,
+        "fields": {
+            "codigo": "PERF-ESTANDAR",
+            "nombre": "Usuario Estándar",
+            "descripcion": "Gestión personal de cuentas, presupuestos y registro diario de transacciones con lectura de catálogos.",
+            "nivel_permiso": "ESTANDAR",
             "habilitado": true,
             "created_at": "2026-10-16T09:00:00",
             "updated_at": "2026-10-16T09:00:00"

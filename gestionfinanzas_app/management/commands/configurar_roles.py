@@ -102,7 +102,7 @@ class Command(BaseCommand):
         parser.add_argument(
             '--password',
             type=str,
-            default='FinanzasDemo2026!',
+            default='Finanzas.2026',
             help='Contraseña inicial para los usuarios demo creados por el comando.',
         )
         parser.add_argument(

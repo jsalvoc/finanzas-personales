@@ -91,8 +91,10 @@ Ejecutar en MySQL los 3 scripts de `scripts_sql/` en orden:
 ```powershell
 python manage.py migrate
 python manage.py loaddata data_perfiles data_tipos_cuenta data_categorias data_demo
+python manage.py createsuperuser
 python manage.py configurar_roles
 ```
+*(Opcionalmente puedes definir la clave de los usuarios demo con `python manage.py configurar_roles --password "<clave_de_prueba>"`.)*
 
 ### Paso 5: Ejecutar Pruebas y Levantar el Servidor
 ```powershell
