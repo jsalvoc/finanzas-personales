@@ -1,18 +1,46 @@
 from datetime import date
-from django.contrib.auth.models import User
+import json
+
+from django.contrib.auth.models import Group, User
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
 from . import models as mod
+from .management.commands.configurar_roles import configurar_grupos_y_permisos
 
 
 class FinanzasCRUDTestCase(TestCase):
     def setUp(self):
-        self.auth_user = User.objects.create_user(
-            username='tester',
-            email='tester@finanzascentral.cl',
+        configurar_grupos_y_permisos()
+
+        self.admin_user = User.objects.create_user(
+            username='admin_test',
+            email='admin@finanzascentral.cl',
             password='ClavePrueba2026!',
         )
+        self.admin_user.groups.add(Group.objects.get(name='Administrador'))
+
+        self.operador_user = User.objects.create_user(
+            username='operador_test',
+            email='operador@finanzascentral.cl',
+            password='ClavePrueba2026!',
+        )
+        self.operador_user.groups.add(Group.objects.get(name='Operador Financiero'))
+
+        self.auditor_user = User.objects.create_user(
+            username='auditor_test',
+            email='auditor@finanzascentral.cl',
+            password='ClavePrueba2026!',
+        )
+        self.auditor_user.groups.add(Group.objects.get(name='Auditor Solo Lectura'))
+
+        self.sin_permisos_user = User.objects.create_user(
+            username='sin_permisos',
+            email='sinpermisos@finanzascentral.cl',
+            password='ClavePrueba2026!',
+        )
+
         self.perfil = mod.PerfilAcceso.objects.create(
             codigo='PERF-TEST',
             nombre='Perfil Prueba',
@@ -88,8 +116,32 @@ class FinanzasCRUDTestCase(TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, 'FinanzasCentral')
 
-    def test_listados_y_detalles_todas_entidades(self):
-        self.client.force_login(self.auth_user)
+    def test_login_sesiones_y_logout(self):
+        resp_login = self.client.post(
+            reverse('login'),
+            {'username': 'admin_test', 'password': 'ClavePrueba2026!'},
+        )
+        self.assertRedirects(resp_login, reverse('dashboard'))
+
+        resp_dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(resp_dash.status_code, 200)
+        self.assertEqual(self.client.session.get('usuario_sesion'), 'admin_test')
+        self.assertGreaterEqual(self.client.session.get('visitas_panel', 0), 1)
+
+        resp_logout = self.client.post(reverse('logout'))
+        self.assertRedirects(resp_logout, reverse('index'))
+
+        resp_protegida = self.client.get(reverse('dashboard'))
+        self.assertEqual(resp_protegida.status_code, 302)
+        self.assertIn(reverse('login'), resp_protegida.url)
+
+    def test_anonimo_redirige_al_login_en_cbv(self):
+        resp = self.client.get(reverse('listado_transacciones'))
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn(reverse('login'), resp.url)
+
+    def test_listados_y_detalles_con_permisos_admin(self):
+        self.client.force_login(self.admin_user)
         rutas = [
             ('listado_perfiles', 'detalle_perfil', self.perfil.pk),
             ('listado_tipos_cuenta', 'detalle_tipo_cuenta', self.tipo_cuenta.pk),
@@ -105,9 +157,53 @@ class FinanzasCRUDTestCase(TestCase):
             self.assertEqual(self.client.get(reverse(lista_url)).status_code, 200)
             self.assertEqual(self.client.get(reverse(detalle_url, args=[pk])).status_code, 200)
 
-    def test_api_rest_acumulativa(self):
+    def test_restriccion_permisos_cbv_auditor_y_operador(self):
+        # Auditor Solo Lectura: puede ver, pero NO crear, editar ni eliminar
+        self.client.force_login(self.auditor_user)
+        self.assertEqual(self.client.get(reverse('listado_transacciones')).status_code, 200)
+        resp_crear = self.client.get(reverse('crear_transaccion'))
+        self.assertEqual(resp_crear.status_code, 403)
+        self.assertContains(resp_crear, 'Acceso Denegado', status_code=403)
+        self.assertEqual(
+            self.client.get(reverse('modificar_transaccion', args=[self.transaccion.pk])).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(reverse('eliminar_transaccion', args=[self.transaccion.pk])).status_code,
+            403,
+        )
+
+        # Operador Financiero: puede crear transacciones, pero NO eliminar ni ver Perfiles de Acceso
+        self.client.force_login(self.operador_user)
+        self.assertEqual(self.client.get(reverse('crear_transaccion')).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse('eliminar_transaccion', args=[self.transaccion.pk])).status_code,
+            403,
+        )
+        self.assertEqual(self.client.get(reverse('listado_perfiles')).status_code, 403)
+
+        # Usuario sin grupo ni permisos: recibe 403 en listado protegido
+        self.client.force_login(self.sin_permisos_user)
+        self.assertEqual(self.client.get(reverse('listado_cuentas')).status_code, 403)
+
+    def test_api_rest_acumulativa_y_permisos(self):
+        # Sin autenticar -> 403
         self.assertEqual(self.client.get('/gestionfinanzas_app/transacciones/').status_code, 403)
-        self.client.force_login(self.auth_user)
+
+        # Usuario sin permisos -> 403
+        self.client.force_login(self.sin_permisos_user)
+        self.assertEqual(self.client.get('/gestionfinanzas_app/transacciones/').status_code, 403)
+
+        # Auditor Solo Lectura -> GET 200, DELETE 403
+        self.client.force_login(self.auditor_user)
+        self.assertEqual(self.client.get('/gestionfinanzas_app/transacciones/').status_code, 200)
+        self.assertEqual(
+            self.client.delete(f'/gestionfinanzas_app/transacciones/{self.transaccion.pk}/').status_code,
+            403,
+        )
+
+        # Administrador -> acceso completo a los 9 endpoints
+        self.client.force_login(self.admin_user)
         endpoints = [
             '/gestionfinanzas_app/',
             '/gestionfinanzas_app/perfiles-acceso/',
@@ -122,3 +218,24 @@ class FinanzasCRUDTestCase(TestCase):
         ]
         for url in endpoints:
             self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_comando_configurar_roles(self):
+        call_command('configurar_roles', verbosity=0)
+        for nombre in ('Administrador', 'Operador Financiero', 'Usuario Estandar', 'Auditor Solo Lectura'):
+            self.assertTrue(Group.objects.filter(name=nombre).exists())
+        self.assertTrue(User.objects.filter(username='auditor_demo', groups__name='Auditor Solo Lectura').exists())
+        self.assertTrue(User.objects.filter(username='operador_demo', groups__name='Operador Financiero').exists())
+
+    def test_documentacion_swagger_redoc_y_openapi(self):
+        resp_swagger = self.client.get(reverse('schema-swagger-ui'))
+        self.assertEqual(resp_swagger.status_code, 200)
+
+        resp_redoc = self.client.get(reverse('schema-redoc'))
+        self.assertEqual(resp_redoc.status_code, 200)
+
+        resp_json = self.client.get('/swagger.json')
+        self.assertEqual(resp_json.status_code, 200)
+        esquema = json.loads(resp_json.content.decode('utf-8'))
+        self.assertEqual(esquema['info']['title'], 'FinanzasCentral API')
+        self.assertEqual(esquema.get('basePath'), '/gestionfinanzas_app')
+        self.assertIn('/transacciones/', esquema['paths'])
