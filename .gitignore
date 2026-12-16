@@ -14,9 +14,8 @@ env/
 db.sqlite3
 db.sqlite3-journal
 
-# Variables de entorno y carpeta temporal de entrega
+# Variables de entorno
 .env
-entrega_eva3/
 
 # Editores / IDEs
 .vscode/
