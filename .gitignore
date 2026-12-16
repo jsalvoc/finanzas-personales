@@ -14,8 +14,14 @@ env/
 db.sqlite3
 db.sqlite3-journal
 
-# Variables de entorno
+# Variables de entorno (mantener .env.example versionado)
 .env
+.env.*
+!.env.example
+
+# Archivos estáticos recolectados y logs
+staticfiles/
+*.log
 
 # Editores / IDEs
 .vscode/
