@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
+from . import forms
 from . import models as mod
 from .management.commands.configurar_roles import configurar_grupos_y_permisos
 
@@ -156,7 +157,7 @@ class FinanzasCRUDTestCase(TestCase):
                 'password2': 'Finanzas2026!',
             },
         )
-        self.assertRedirects(resp_ok, reverse('dashboard'))
+        self.assertRedirects(resp_ok, reverse('index'))
         self.assertTrue(
             User.objects.filter(username='nuevo_usuario', groups__name='Usuario Estandar').exists()
         )
@@ -166,7 +167,7 @@ class FinanzasCRUDTestCase(TestCase):
             reverse('login'),
             {'username': 'admin_test', 'password': 'ClavePrueba2026!'},
         )
-        self.assertRedirects(resp_login, reverse('dashboard'))
+        self.assertRedirects(resp_login, reverse('index'))
 
         resp_dash = self.client.get(reverse('dashboard'))
         self.assertEqual(resp_dash.status_code, 200)
@@ -284,3 +285,128 @@ class FinanzasCRUDTestCase(TestCase):
         self.assertEqual(esquema['info']['title'], 'FinanzasCentral API')
         self.assertEqual(esquema.get('basePath'), '/gestionfinanzas_app')
         self.assertIn('/transacciones/', esquema['paths'])
+
+    def test_validaciones_estrictas_formularios(self):
+        # Registro: nombre/apellido no aceptan números
+        form_reg = forms.RegistroUsuarioForm(
+            data={
+                'username': 'nuevo_user2',
+                'first_name': 'Juan123',
+                'last_name': 'Perez99',
+                'email': 'juan2@finanzascentral.cl',
+                'password1': 'Finanzas.2026',
+                'password2': 'Finanzas.2026',
+            }
+        )
+        self.assertFalse(form_reg.is_valid())
+        self.assertIn('first_name', form_reg.errors)
+        self.assertIn('last_name', form_reg.errors)
+
+        # Usuario: rechaza nombre con números, RUT inválido y teléfono con letras
+        form_usr_bad = forms.UsuarioForm(
+            data={
+                'nombre': 'Carlos 123',
+                'rut': '18.452.910-4',  # dígito verificador incorrecto (debe ser 6)
+                'correo': 'carlos@finanzascentral.cl',
+                'telefono': 'abc12345',
+                'perfil': self.perfil.pk,
+                'habilitado': True,
+            }
+        )
+        self.assertFalse(form_usr_bad.is_valid())
+        self.assertIn('nombre', form_usr_bad.errors)
+        self.assertIn('rut', form_usr_bad.errors)
+        self.assertIn('telefono', form_usr_bad.errors)
+
+        # Usuario: RUT válido con K sin puntos se normaliza, nombre pasa a Title Case y teléfono a +56 9 XXXX XXXX
+        form_usr_ok = forms.UsuarioForm(
+            data={
+                'nombre': 'cARLOS mUÑOZ',
+                'rut': '10000013-k',
+                'correo': 'Carlos@FinanzasCentral.CL',
+                'telefono': '+56 9 8765 4321',
+                'perfil': self.perfil.pk,
+                'habilitado': True,
+            }
+        )
+        self.assertTrue(form_usr_ok.is_valid(), form_usr_ok.errors)
+        self.assertEqual(form_usr_ok.cleaned_data['nombre'], 'Carlos Muñoz')
+        self.assertEqual(form_usr_ok.cleaned_data['rut'], '10.000.013-K')
+        self.assertEqual(form_usr_ok.cleaned_data['correo'], 'carlos@finanzascentral.cl')
+        self.assertEqual(form_usr_ok.cleaned_data['telefono'], '+56 9 8765 4321')
+
+        # Usuario: teléfono con menos de 8 dígitos locales es rechazado
+        form_tel_corto = forms.UsuarioForm(
+            data={
+                'nombre': 'Lucía Soto',
+                'rut': '18.452.910-6',
+                'correo': 'lucia@finanzascentral.cl',
+                'telefono': '+56 9 1234 567',
+                'perfil': self.perfil.pk,
+                'habilitado': True,
+            }
+        )
+        self.assertFalse(form_tel_corto.is_valid())
+        self.assertIn('telefono', form_tel_corto.errors)
+
+        # Presupuesto: estado ACTIVO con monto_ejecutado > monto_limite es incongruente
+        form_pres = forms.PresupuestoForm(
+            data={
+                'nombre': 'Presupuesto Incongruente',
+                'usuario': self.usuario.pk,
+                'categoria': self.categoria.pk,
+                'monto_limite': 100000,
+                'monto_ejecutado': 150000,
+                'fecha_inicio': '2026-11-01',
+                'fecha_fin': '2026-11-30',
+                'estado': 'ACTIVO',
+                'habilitado': True,
+            }
+        )
+        self.assertFalse(form_pres.is_valid())
+        self.assertIn('estado', form_pres.errors)
+
+        # Transacción: rechaza monto > 12 dígitos y tipo INGRESO con categoría GASTO
+        form_tx = forms.TransaccionForm(
+            data={
+                'cuenta': self.cuenta.pk,
+                'categoria': self.categoria.pk,  # tipo GASTO
+                'tipo_movimiento': 'INGRESO',
+                'monto': '1000000000000',
+                'fecha': '2026-11-15',
+                'estado': 'COMPLETADA',
+                'habilitado': True,
+            }
+        )
+        self.assertFalse(form_tx.is_valid())
+        self.assertIn('monto', form_tx.errors)
+        self.assertIn('categoria', form_tx.errors)
+
+        # Auditoría: rechaza estado_anterior == estado_nuevo
+        form_aud = forms.HistorialAuditoriaForm(
+            data={
+                'transaccion': self.transaccion.pk,
+                'usuario_responsable': self.usuario.pk,
+                'estado_anterior': 'COMPLETADA',
+                'estado_nuevo': 'COMPLETADA',
+                'motivo': 'Sin cambios',
+                'habilitado': True,
+            }
+        )
+        self.assertFalse(form_aud.is_valid())
+        self.assertIn('estado_nuevo', form_aud.errors)
+
+        # Indicador: rechaza período con mes inválido
+        form_ind = forms.IndicadorGestionForm(
+            data={
+                'usuario': self.usuario.pk,
+                'periodo': '2026-15',
+                'total_ingresos': 100000,
+                'total_gastos': 50000,
+                'porcentaje_uso_presupuesto': '50.00',
+                'tendencia': 'ESTABLE',
+                'habilitado': True,
+            }
+        )
+        self.assertFalse(form_ind.is_valid())
+        self.assertIn('periodo', form_ind.errors)
