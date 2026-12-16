@@ -9,11 +9,12 @@ Incluye **API REST completa**, **CRUD Web con Vistas Basadas en Clases (CBV) nat
 ## 1. Estructura del Proyecto
 
 - `drf/`: Núcleo de configuración Django:
-  - `settings.py`: Configuración desacoplada con `python-decouple` (`.env`), motor MySQL, sesiones seguras, DRF y `SWAGGER_SETTINGS` / `REDOC_SETTINGS`.
+  - `settings.py`: Configuración desacoplada con `python-decouple` (`.env`), motor MySQL (con SQLite automático en memoria al ejecutar `manage.py test`), sesiones seguras, DRF y `SWAGGER_SETTINGS` / `REDOC_SETTINGS`.
   - `urls.py`: Enrutamiento principal, autenticación (`/login/`, `/logout/`, `/registro/`, `/accounts/`), documentación OpenAPI (`/swagger/`, `/redoc/`, `/swagger.json`), y manejadores personalizados `handler403` y `handler404`.
 - `gestionfinanzas_app/`: Aplicación principal:
   - `models.py`: 9 entidades del dominio financiero con validaciones, `choices` y propiedades auxiliares.
-  - `forms.py`: Formularios `ModelForm` centralizados con widgets Bootstrap y formularios de autenticación/registro.
+  - `forms.py`: Formularios `ModelForm` centralizados con widgets Bootstrap, validaciones estrictas de negocio y formularios de autenticación/registro.
+  - `validators.py`: Validador personalizado de complejidad de contraseñas (`PasswordComplejidadValidator`).
   - `permissions.py`: `PermisoCRUDMixin` (`LoginRequiredMixin` + `PermissionRequiredMixin` con respuesta HTTP `403` personalizada) y `StrictDjangoModelPermissions` para la API REST.
   - `views.py`: Portada pública `index()`, panel protegido `dashboard()` con seguimiento de sesión, `registro()`, `error_403()`, `error_404()`, 9 `ModelViewSet` documentados y 54 vistas CBV protegidas con permisos CRUD.
   - `serializer.py`: Serializadores DRF para las 9 entidades.
@@ -23,9 +24,10 @@ Incluye **API REST completa**, **CRUD Web con Vistas Basadas en Clases (CBV) nat
   - `fixtures/`: Datos iniciales (`data_perfiles.json`, `data_tipos_cuenta.json`, `data_categorias.json`, `data_demo.json`).
   - `templates/`: `base.html`, `index.html`, `dashboard.html`, `403.html`, `404.html`, `registration/` y plantillas CRUD para las 9 entidades.
   - `tests.py`: Pruebas automatizadas de vistas públicas, login/logout, sesiones, `LoginRequiredMixin`, `PermissionRequiredMixin` (403), API REST, grupos y documentación Swagger/ReDoc.
-- `static/`: Archivos estáticos locales (Bootstrap/Flatly, jQuery, DataTables en español y estilos propios).
+- `static/`: Archivos estáticos locales (Bootstrap/Flatly, jQuery, DataTables en español, `validaciones.js` para validaciones/autoformato en vivo y estilos propios).
 - `scripts_sql/`: Scripts SQL separados para MySQL (`01_crear_base_datos.sql`, `02_crear_usuario.sql`, `03_asignar_permisos.sql`).
 - `.env.example`: Plantilla segura de variables de entorno (`.env` real está excluido en `.gitignore`).
+- `evidencias.pdf`: Documento PDF con las evidencias de ejecución (login, logout, acceso autorizado, HTTP 403, grupos, permisos, Swagger y ReDoc).
 - `requirements.txt`: Dependencias exactas del entorno virtual (incluyendo `drf-yasg`).
 
 ---
