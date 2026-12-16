@@ -7,13 +7,25 @@
 <div class="fc-page-header">
     <div>
         <h2 class="fc-page-title">Panel Financiero</h2>
-        <p class="fc-page-subtitle">
+        <p class="fc-page-subtitle mb-0">
             Sesión iniciada como <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+            {% if grupos_usuario %}
+                &middot; Perfil:
+                {% for grupo in grupos_usuario %}
+                    <span class="badge bg-primary">{{ grupo }}</span>
+                {% endfor %}
+            {% elif request.user.is_superuser %}
+                &middot; <span class="badge bg-dark">Superusuario</span>
+            {% endif %}
         </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        {% if perms.gestionfinanzas_app.add_transaccion %}
         <a href="{% url 'crear_transaccion' %}" class="btn btn-primary">+ Nuevo Movimiento</a>
+        {% endif %}
+        {% if perms.gestionfinanzas_app.add_presupuesto %}
         <a href="{% url 'crear_presupuesto' %}" class="btn btn-outline-primary">+ Nuevo Presupuesto</a>
+        {% endif %}
     </div>
 </div>
 

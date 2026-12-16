@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Acceso Denegado (403) - FinanzasCentral{% endblock %}
+
+{% block content %}
+<div class="fc-card p-5 text-center mx-auto my-5" style="max-width: 640px;">
+    <div class="display-1 fw-bold text-warning mb-2">403</div>
+    <h2 class="fw-bold mb-3" style="color: var(--fc-navy);">Acceso Denegado por Permisos Insuficientes</h2>
+    <p class="text-muted mb-3">
+        {{ mensaje_error|default:"Tu cuenta está autenticada, pero no posee los permisos necesarios para acceder a este recurso." }}
+    </p>
+
+    {% if request.user.is_authenticated %}
+    <div class="bg-light border rounded p-3 mb-4 text-start small">
+        <div class="mb-1">
+            <strong>Usuario autenticado:</strong> {{ request.user.username }}
+        </div>
+        <div class="mb-1">
+            <strong>Grupos asignados:</strong>
+            {% if grupos_usuario %}
+                {{ grupos_usuario|join:", " }}
+            {% else %}
+                Sin grupos asignados
+            {% endif %}
+        </div>
+        {% if permisos_requeridos %}
+        <div>
+            <strong>Permiso requerido:</strong>
+            {% for perm in permisos_requeridos %}
+                <span class="badge bg-secondary">{{ perm }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'dashboard' %}" class="btn btn-primary px-4">Volver al Panel</a>
+        <a href="{% url 'index' %}" class="btn btn-outline-secondary px-4">Ir al Inicio</a>
+    </div>
+</div>
+{% endblock %}
