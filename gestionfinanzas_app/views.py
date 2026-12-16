@@ -131,7 +131,10 @@ def _obtener_contexto_financiero():
 # Vistas basadas en función (FBV) - Portada pública, Dashboard, Registro, 403 y 404
 # ==============================================================================
 def index(request):
-    contexto = _obtener_contexto_financiero()
+    if request.user.is_authenticated:
+        contexto = _obtener_contexto_financiero()
+    else:
+        contexto = {'plataforma': 'FinanzasCentral'}
     return render(request, 'index.html', contexto)
 
 

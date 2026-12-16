@@ -4,6 +4,7 @@
 {% block title %}Inicio - {{ plataforma }}{% endblock %}
 
 {% block content %}
+{% if request.user.is_authenticated %}
 <section class="fc-hero p-4 p-lg-5 mb-4">
     <div class="row align-items-center g-4">
         <div class="col-lg-8">
@@ -18,14 +19,11 @@
                 Supervisa tu liquidez en tiempo real, mantén la trazabilidad de cada operación y analiza tu evolución financiera.
             </p>
             <div class="d-flex flex-wrap gap-2">
-                {% if request.user.is_authenticated %}
                 <a href="{% url 'dashboard' %}" class="btn btn-primary px-4">Ir al Panel Financiero</a>
+                {% if perms.gestionfinanzas_app.add_transaccion %}
                 <a href="{% url 'crear_transaccion' %}" class="btn btn-outline-primary px-4">Registrar Transacción</a>
-                <a href="{% url 'listado_cuentas' %}" class="btn btn-outline-secondary px-4">Ver Cuentas</a>
-                {% else %}
-                <a href="{% url 'login' %}" class="btn btn-primary px-4">Iniciar Sesión</a>
-                <a href="{% url 'registro' %}" class="btn btn-outline-primary px-4">Crear Cuenta</a>
                 {% endif %}
+                <a href="{% url 'listado_cuentas' %}" class="btn btn-outline-secondary px-4">Ver Cuentas</a>
             </div>
         </div>
         <div class="col-lg-4">
@@ -96,7 +94,9 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{% url 'listado_transacciones' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            {% if perms.gestionfinanzas_app.add_transaccion %}
             <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-primary">+ Nueva Transacción</a>
+            {% endif %}
         </div>
     </div>
     <div class="card-body p-0">
@@ -157,11 +157,6 @@
             <p class="text-muted small mb-3">
                 Crea un usuario y una cuenta financiera para comenzar a registrar movimientos.
             </p>
-            <div class="d-flex justify-content-center gap-2 flex-wrap">
-                <a href="{% url 'crear_usuario' %}" class="btn btn-sm btn-outline-primary">1. Crear Usuario</a>
-                <a href="{% url 'crear_cuenta' %}" class="btn btn-sm btn-outline-primary">2. Crear Cuenta</a>
-                <a href="{% url 'crear_transaccion' %}" class="btn btn-sm btn-primary">3. Registrar Transacción</a>
-            </div>
         </div>
         {% endif %}
     </div>
@@ -194,4 +189,86 @@
         {% endfor %}
     </div>
 </section>
+
+{% else %}
+<!-- Portada pública orientada a visitantes sin sesión (no expone datos financieros privados) -->
+<section class="fc-hero p-4 p-lg-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <div class="mb-2">
+                <span class="badge badge-soft-info px-3 py-2">Plataforma de Gestión Financiera Personal</span>
+            </div>
+            <h1 class="display-6 fw-bold mb-3" style="color: var(--fc-navy);">
+                Ordena tus finanzas personales en un solo lugar
+            </h1>
+            <p class="text-muted mb-4" style="max-width: 600px;">
+                Con <strong>{{ plataforma }}</strong> puedes administrar tus cuentas, planificar presupuestos mensuales,
+                registrar ingresos y gastos diarios y seguir tus indicadores con total privacidad y control de acceso.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'login' %}" class="btn btn-primary btn-lg px-4 fw-semibold">Iniciar Sesión</a>
+                <a href="{% url 'registro' %}" class="btn btn-outline-primary btn-lg px-4">Crear Cuenta</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="fc-card p-4 bg-white">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <span class="badge badge-soft-success px-3 py-2">Acceso Protegido</span>
+                    <small class="text-muted">Sesión cifrada</small>
+                </div>
+                <h5 class="fw-bold mb-2" style="color: var(--fc-navy);">Tus datos financieros son privados</h5>
+                <p class="text-muted small mb-3">
+                    Por seguridad, tus saldos, cuentas, presupuestos y movimientos solo son visibles una vez que inicias sesión con tu cuenta verificada.
+                </p>
+                <ul class="list-unstyled small text-muted mb-0">
+                    <li class="mb-1"><strong class="text-success">&#10003;</strong> Control de acceso por roles y permisos</li>
+                    <li class="mb-1"><strong class="text-success">&#10003;</strong> Historial y auditoría de cada movimiento</li>
+                    <li><strong class="text-success">&#10003;</strong> Indicadores de ahorro y uso presupuestario</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="fc-card p-4 h-100">
+            <span class="badge badge-soft-info mb-2">Cuentas y Saldos</span>
+            <h5 class="fw-bold mb-2" style="color: var(--fc-navy);">Liquidez Centralizada</h5>
+            <p class="text-muted small mb-0">
+                Registra cuentas corrientes, vista, ahorro o efectivo y mantén claridad sobre tu saldo disponible en todo momento.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="fc-card p-4 h-100">
+            <span class="badge badge-soft-success mb-2">Presupuestos</span>
+            <h5 class="fw-bold mb-2" style="color: var(--fc-navy);">Control de Metas</h5>
+            <p class="text-muted small mb-0">
+                Define límites mensuales por categoría y monitorea tu porcentaje de ejecución antes de exceder tu presupuesto.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="fc-card p-4 h-100">
+            <span class="badge badge-soft-warning mb-2">Análisis y Seguridad</span>
+            <h5 class="fw-bold mb-2" style="color: var(--fc-navy);">Trazabilidad Total</h5>
+            <p class="text-muted small mb-0">
+                Consulta indicadores periódicos, detecta gastos excepcionales y mantén un registro histórico auditable de cada operación.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="fc-card p-4 text-center">
+    <h5 class="fw-bold mb-2" style="color: var(--fc-navy);">¿Listo para comenzar?</h5>
+    <p class="text-muted small mb-3">
+        Inicia sesión si ya tienes cuenta o regístrate en menos de un minuto para acceder a tu panel financiero.
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="{% url 'login' %}" class="btn btn-primary px-4">Iniciar Sesión</a>
+        <a href="{% url 'registro' %}" class="btn btn-outline-primary px-4">Crear Cuenta</a>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

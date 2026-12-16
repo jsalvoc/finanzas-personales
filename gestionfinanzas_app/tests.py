@@ -111,10 +111,55 @@ class FinanzasCRUDTestCase(TestCase):
         )
 
     def test_vista_publica_y_inicio(self):
+        # Visitante anónimo: ve portada pública sin exponer movimientos ni saldos privados
         for nombre in ('index', 'inicio'):
             resp = self.client.get(reverse(nombre))
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, 'FinanzasCentral')
+            self.assertNotContains(resp, 'Cuenta Principal')
+            self.assertNotContains(resp, 'Pago luz')
+
+        # Usuario autenticado: sí ve el resumen financiero en /
+        self.client.force_login(self.admin_user)
+        resp_auth = self.client.get(reverse('index'))
+        self.assertEqual(resp_auth.status_code, 200)
+        self.assertContains(resp_auth, 'Cuenta Principal')
+
+    def test_registro_validacion_complejidad_password(self):
+        # Contraseña débil: debe especificar exactamente qué falta
+        resp_debil = self.client.post(
+            reverse('registro'),
+            {
+                'username': 'nuevo_usuario',
+                'first_name': 'Luis',
+                'last_name': 'Díaz',
+                'email': 'luis@finanzascentral.cl',
+                'password1': 'clave',
+                'password2': 'clave',
+            },
+        )
+        self.assertEqual(resp_debil.status_code, 200)
+        self.assertContains(resp_debil, 'al menos 8 caracteres')
+        self.assertContains(resp_debil, 'letra mayúscula')
+        self.assertContains(resp_debil, 'número')
+        self.assertContains(resp_debil, 'símbolo especial')
+
+        # Contraseña robusta: crea cuenta y asigna grupo Usuario Estandar
+        resp_ok = self.client.post(
+            reverse('registro'),
+            {
+                'username': 'nuevo_usuario',
+                'first_name': 'Luis',
+                'last_name': 'Díaz',
+                'email': 'luis@finanzascentral.cl',
+                'password1': 'Finanzas2026!',
+                'password2': 'Finanzas2026!',
+            },
+        )
+        self.assertRedirects(resp_ok, reverse('dashboard'))
+        self.assertTrue(
+            User.objects.filter(username='nuevo_usuario', groups__name='Usuario Estandar').exists()
+        )
 
     def test_login_sesiones_y_logout(self):
         resp_login = self.client.post(
